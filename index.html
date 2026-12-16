@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="es-ES">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Test de nivel de inglés gratis en 3 minutos | Open English</title>
+<meta name="description" content="Descubre tu nivel real de inglés en menos de 3 minutos: puntaje de 0 a 100, aciertos por área y un plan para mejorar en 90 días. Gratis y sin tarjeta.">
+<!-- PROTOTIPO: quitar noindex al publicar -->
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0066FF">
+<link rel="preload" href="assets/fonts/Poppins-Bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/Inter-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/styles.css">
+<script src="js/i18n.js" defer></script>
+<script src="js/report-pdf.js" defer></script>
+<script src="js/app.js" defer></script>
+</head>
+<body>
+
+<!-- Iconos (sprite). Se usan con <svg class="ic"><use href="#i-nombre"/></svg> -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol>
+  <symbol id="i-briefcase" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></symbol>
+  <symbol id="i-plane" viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></symbol>
+  <symbol id="i-cap" viewBox="0 0 24 24"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/><line x1="22" y1="10" x2="22" y2="16"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></symbol>
+  <symbol id="i-chevd" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></symbol>
+  <symbol id="i-chevr" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></symbol>
+  <symbol id="i-chevl" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></symbol>
+  <symbol id="i-award" viewBox="0 0 24 24"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></symbol>
+  <symbol id="i-gift" viewBox="0 0 24 24"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">Saltar al contenido</a>
+
+<header class="hdr">
+  <div class="wrap hdr-in">
+    <img class="logo" src="assets/img/logo.svg" width="129" height="48" alt="Open English">
+    <div class="hdr-act">
+      <!-- Cambia el idioma en esta misma página (no lleva a otra landing) -->
+      <nav class="langsw" aria-label="Idioma">
+        <button type="button" data-lang="es" lang="es" title="Español" aria-pressed="true" class="on">ES</button>
+        <button type="button" data-lang="en" lang="en" title="English" aria-pressed="false">EN</button>
+        <button type="button" data-lang="pt" lang="pt-BR" title="Português" aria-pressed="false">PT</button>
+      </nav>
+      <a class="phone" href="tel:+34919617101" aria-label="Llamar al +34 919 617 101">
+        <svg class="ic s18"><use href="#i-phone"/></svg><span>+34 919 617 101</span>
+      </a>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- ============ HERO + TEST ============ -->
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="ring" aria-hidden="true"></div>
+    <div class="wrap hero-in">
+      <div class="hero-copy">
+        <span class="tag">Test de nivel gratis · 3 min</span>
+        <h1 id="hero-title">¿Cuál es tu <span class="hl">nivel real</span> de inglés?</h1>
+        <p class="lead">Descúbrelo en menos de 3 minutos. Te damos tu puntaje de 0 a 100 y un plan para mejorar en 90 días.</p>
+        <ul class="checks">
+          <li><span class="ck"><svg class="ic s14"><use href="#i-check"/></svg></span>Tu puntaje de 0 a 100 y tu nivel</li>
+          <li><span class="ck"><svg class="ic s14"><use href="#i-check"/></svg></span>Resultados por área: gramática, vocabulario y lectura</li>
+          <li><span class="ck"><svg class="ic s14"><use href="#i-check"/></svg></span>Tu plan de 90 días para subir tu puntaje</li>
+        </ul>
+      </div>
+
+      <div class="qwrap">
+        <div class="note" aria-hidden="true">
+          <b>¡Empieza aquí!</b>
+          <svg class="note-d" width="120" height="74" viewBox="0 0 120 74"><path d="M10 6 C 30 52, 70 66, 112 58"/><path d="M98 46 L 113 58 L 96 68"/></svg>
+          <svg class="note-m" width="44" height="30" viewBox="0 0 44 30"><path d="M6 4 C 10 18, 22 24, 36 22"/><path d="M28 15 L 37 22 L 28 28"/></svg>
+        </div>
+
+        <div class="qcard" id="hero-card">
+          <!-- Estado inicial: la primera pregunta ya está en la portada -->
+          <div class="hero-start" id="hero-start">
+            <div class="stepper" aria-hidden="true">
+              <div class="seg on"><div class="bar"><i style="width:10%"></i></div><span>Tu test</span></div>
+              <div class="seg"><div class="bar"><i></i></div><span>Tus datos</span></div>
+              <div class="seg"><div class="bar"><i></i></div><span>Tu resultado</span></div>
+            </div>
+            <span class="qeyebrow">Sobre ti · 1 de 2</span>
+            <h2 class="qh" id="hero-q">¿Para qué quieres el inglés?</h2>
+            <div class="opts" role="group" aria-labelledby="hero-q">
+              <button type="button" class="opt" data-meta="trabajo"><span class="oi"><svg class="ic s22"><use href="#i-briefcase"/></svg></span><b>Para mi trabajo</b><svg class="ic s18 chev"><use href="#i-chevr"/></svg></button>
+              <button type="button" class="opt" data-meta="viajar"><span class="oi"><svg class="ic s22"><use href="#i-plane"/></svg></span><b>Para viajar</b><svg class="ic s18 chev"><use href="#i-chevr"/></svg></button>
+              <button type="button" class="opt" data-meta="estudiar"><span class="oi"><svg class="ic s22"><use href="#i-cap"/></svg></span><b>Para estudiar</b><svg class="ic s18 chev"><use href="#i-chevr"/></svg></button>
+              <button type="button" class="opt" data-meta="para-mi"><span class="oi"><svg class="ic s22"><use href="#i-chat"/></svg></span><b>Otro motivo</b><svg class="ic s18 chev"><use href="#i-chevr"/></svg></button>
+            </div>
+            <p class="qfoot"><svg class="ic s16"><use href="#i-clock"/></svg><span>10 preguntas · menos de 3 minutos<span class="d-only"> · sin registrarte para empezar</span></span></p>
+          </div>
+
+          <!-- Si la persona cerró el test a mitad o ya lo terminó -->
+          <div class="hero-resume" id="hero-resume" data-dyn hidden>
+            <span class="qeyebrow" id="resume-eyebrow">Tu test está a medias</span>
+            <h2 class="qh" id="resume-title">Vas por la pregunta 4 de 10</h2>
+            <p class="resume-txt" id="resume-txt">Sigue donde lo dejaste. Te quedan menos de 2 minutos.</p>
+            <button type="button" class="btn full" data-open-quiz><span id="resume-btn">Continuar mi test</span><span class="arr"><svg class="ic s20"><use href="#i-arrow"/></svg></span></button>
+            <button type="button" class="restart" id="restart">Empezar de nuevo</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="trust">
+        <span class="stars" role="img" aria-label="4,5 de 5 estrellas en Trustpilot">
+          <span class="star"><svg><use href="#i-star"/></svg></span><span class="star"><svg><use href="#i-star"/></svg></span><span class="star"><svg><use href="#i-star"/></svg></span><span class="star"><svg><use href="#i-star"/></svg></span><span class="star half"><svg><use href="#i-star"/></svg></span>
+        </span>
+        <!-- TODO: cambiar por el widget TrustBox de Trustpilot en español -->
+        <span>7.241 opiniones en Trustpilot</span><span class="sep" aria-hidden="true"></span><span class="tp-free">Gratis y sin tarjeta</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CIFRAS ============ -->
+  <section class="stats" aria-label="Open English en cifras">
+    <div class="wrap stats-in">
+      <div class="stat"><b>48</b><span>clases en vivo al día</span></div>
+      <div class="stat"><b>24/7</b><span>profesores nativos, sin horario fijo</span></div>
+      <!-- TODO: confirmar cifra (la home dice +3,5 M; la landing actual, +4 M) -->
+      <div class="stat"><b>+3,5 M</b><span>estudiantes en Open English</span></div>
+      <div class="stat"><b>+15</b><span>años enseñando inglés online</span></div>
+    </div>
+  </section>
+
+  <!-- ============ CÓMO FUNCIONA ============ -->
+  <section class="sec" aria-labelledby="pasos-title">
+    <div class="wrap">
+      <div class="head"><span class="eyebrow">Así de simple</span><h2 id="pasos-title">Tu nivel en 3 pasos</h2></div>
+      <ol class="steps">
+        <li class="step"><div class="sic"><svg class="ic s32"><use href="#i-edit"/></svg><span class="num">1</span></div><div class="stxt"><h3>Responde 10 preguntas</h3><p>2 sobre ti y 8 de inglés: gramática, vocabulario y lectura. Se ajustan a tu nivel.</p></div></li>
+        <li class="step"><div class="sic"><svg class="ic s32"><use href="#i-chart"/></svg><span class="num">2</span></div><div class="stxt"><h3>Recibe tu resultado al instante</h3><p>Tu puntaje de 0 a 100, tu nivel y el área que más te conviene mejorar.</p></div></li>
+        <li class="step"><div class="sic"><svg class="ic s32"><use href="#i-phone"/></svg><span class="num">3</span></div><div class="stxt"><h3>Un asesor te explica tu plan</h3><p>Te llamamos para contarte cómo subir tu puntaje en 90 días. Sin compromiso.</p></div></li>
+      </ol>
+      <div class="cta-row"><button type="button" class="btn" data-open-quiz>Empezar mi test gratis<span class="arr"><svg class="ic s20"><use href="#i-arrow"/></svg></span></button></div>
+    </div>
+  </section>
+
+  <!-- ============ LO QUE TE LLEVAS (precios en €) ============ -->
+  <section class="block" aria-labelledby="gift-title">
+    <div class="wrap panel soft gift">
+      <div class="gift-copy">
+        <span class="eyebrow">Gratis al terminar el test</span>
+        <h2 id="gift-title">Esto es lo que te llevas</h2>
+        <!-- LEGAL: revisar el «valor» tachado; estos materiales no se venden por separado -->
+        <div class="pcard">
+          <div class="ph">Todo lo que recibes GRATIS hoy</div>
+          <ul class="plist">
+            <li class="pr"><span class="pl"><span class="pi ok"><svg class="ic s14"><use href="#i-check"/></svg></span><span>Reporte de tu test de nivel</span></span><s class="pp"><span class="sr">Valor: </span>49&nbsp;€</s></li>
+            <li class="pr"><span class="pl"><span class="pi ok"><svg class="ic s14"><use href="#i-check"/></svg></span><span>Plan «Mejora tu inglés en 90 días», hecho para tus áreas de mejora</span></span><s class="pp"><span class="sr">Valor: </span>99&nbsp;€</s></li>
+            <li class="pr bono"><span class="pl"><span class="pi gf"><svg class="ic s14"><use href="#i-gift"/></svg></span><span>Bono 1: «100 frases para triunfar en tu próxima entrevista de trabajo»</span></span><s class="pp"><span class="sr">Valor: </span>19&nbsp;€</s></li>
+            <li class="pr bono"><span class="pl"><span class="pi gf"><svg class="ic s14"><use href="#i-gift"/></svg></span><span>Bono 2: «100 frases para hablar inglés entre amigos»</span></span><s class="pp"><span class="sr">Valor: </span>19&nbsp;€</s></li>
+            <li class="pr bono"><span class="pl"><span class="pi gf"><svg class="ic s14"><use href="#i-gift"/></svg></span><span>Bono 3: «100 frases esenciales para viajar»</span></span><s class="pp"><span class="sr">Valor: </span>19&nbsp;€</s></li>
+          </ul>
+          <div class="pf"><p class="pt">Valor total: <s>205&nbsp;€</s></p><p class="hoy">Hoy: 0&nbsp;€</p></div>
+        </div>
+        <button type="button" class="btn full" data-open-quiz>Empezar mi test gratis<span class="arr"><svg class="ic s20"><use href="#i-arrow"/></svg></span></button>
+        <p class="keep"><svg class="ic s20"><use href="#i-shield"/></svg>Te lo quedas aunque no sigas con el curso.</p>
+      </div>
+
+      <div class="report" aria-label="Ejemplo de reporte de nivel">
+        <div class="rhead"><b>Tu reporte de nivel</b><span class="chip">Ejemplo</span></div>
+        <div class="rtop">
+          <div class="ringwrap">
+            <svg viewBox="0 0 132 132" aria-hidden="true"><circle cx="66" cy="66" r="56" class="ring-bg"/><circle cx="66" cy="66" r="56" class="ring-fg" style="stroke-dasharray:229 352"/></svg>
+            <div class="score"><b>65</b><span>de 100</span></div>
+          </div>
+          <div class="lvl"><small>Tu nivel</small><b>Inglés intermedio</b><p>Comprendes inglés cotidiano y logras comunicarte, con errores de gramática por corregir.</p></div>
+        </div>
+        <div class="areas">
+          <span class="areas-t">Aciertos por área</span>
+          <div class="area"><span>Gramática</span><div class="track"><i class="low" style="width:50%"></i></div><em>2/4</em></div>
+          <div class="area"><span>Vocabulario</span><div class="track"><i style="width:100%"></i></div><em>2/2</em></div>
+          <div class="area"><span>Lectura</span><div class="track"><i style="width:100%"></i></div><em>2/2</em></div>
+        </div>
+        <div class="callout"><svg class="ic s20"><use href="#i-target"/></svg><p><b>Tu mayor área de mejora: Gramática.</b> Los pequeños errores se acumulan. La corrección de un profesor en vivo los arregla.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ POR QUÉ ============ -->
+  <section class="block" aria-labelledby="why-title">
+    <div class="wrap why">
+      <div class="why-copy">
+        <span class="eyebrow">Por qué las apps no te han funcionado</span>
+        <h2 id="why-title">¿Llevas años «estudiando» inglés y sigues sin hablarlo?</h2>
+        <p>No es tu culpa. Las apps te enseñan a tocar botones y las academias a llenar cuadernos. En Open English hablas con un profesor nativo desde tu primera clase.</p>
+      </div>
+      <div class="tblwrap">
+        <table class="tbl">
+          <thead><tr><td></td><th scope="col" class="oe">Open English</th><th scope="col">Apps</th><th scope="col">Academia</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Hablas con personas reales</th><td class="oe"><span class="yes"><svg class="ic s16"><use href="#i-check"/></svg><span class="sr">Sí</span></span></td><td><span class="no"><svg class="ic s14"><use href="#i-x"/></svg><span class="sr">No</span></span></td><td><span class="yes"><svg class="ic s16"><use href="#i-check"/></svg><span class="sr">Sí</span></span></td></tr>
+            <tr><th scope="row">Clases a cualquier hora</th><td class="oe"><span class="yes"><svg class="ic s16"><use href="#i-check"/></svg><span class="sr">Sí</span></span></td><td><span class="yes"><svg class="ic s16"><use href="#i-check"/></svg><span class="sr">Sí</span></span></td><td><span class="no"><svg class="ic s14"><use href="#i-x"/></svg><span class="sr">No</span></span></td></tr>
+            <tr><th scope="row">Profesores nativos</th><td class="oe"><span class="yes"><svg class="ic s16"><use href="#i-check"/></svg><span class="sr">Sí</span></span></td><td><span class="no"><svg class="ic s14"><use href="#i-x"/></svg><span class="sr">No</span></span></td><td><span class="mid"><svg class="ic s14"><use href="#i-minus"/></svg><span class="sr">A veces</span></span></td></tr>
+            <tr><th scope="row">Plan hecho para ti</th><td class="oe"><span class="yes"><svg class="ic s16"><use href="#i-check"/></svg><span class="sr">Sí</span></span></td><td><span class="mid"><svg class="ic s14"><use href="#i-minus"/></svg><span class="sr">A veces</span></span></td><td><span class="no"><svg class="ic s14"><use href="#i-x"/></svg><span class="sr">No</span></span></td></tr>
+            <tr class="last"><th scope="row">Empiezas hoy mismo</th><td class="oe"><span class="yes"><svg class="ic s16"><use href="#i-check"/></svg><span class="sr">Sí</span></span></td><td><span class="yes"><svg class="ic s16"><use href="#i-check"/></svg><span class="sr">Sí</span></span></td><td><span class="no"><svg class="ic s14"><use href="#i-x"/></svg><span class="sr">No</span></span></td></tr>
+          </tbody>
+        </table>
+        <div class="legend" aria-hidden="true">
+          <span><span class="yes"><svg class="ic s14"><use href="#i-check"/></svg></span>Sí</span>
+          <span><span class="mid"><svg class="ic s14"><use href="#i-minus"/></svg></span>A veces</span>
+          <span><span class="no"><svg class="ic s14"><use href="#i-x"/></svg></span>No</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CLASES ============ -->
+  <section class="block" aria-labelledby="clases-title">
+    <div class="wrap panel soft classes">
+      <div class="head"><h2 id="clases-title">Así son las clases en <span class="blue">Open English</span></h2></div>
+      <!-- TODO: confirmar derechos de uso de las fotos de profesores -->
+      <ul class="cards">
+        <li class="ccard"><div class="img"><img src="assets/img/clase1.webp" width="279" height="380" loading="lazy" alt="Clase IA + Profesor en la app de Open English"></div><h3>IA + Profesor</h3><p>La guía de un profesor y la ayuda personalizada de la inteligencia artificial.</p></li>
+        <li class="ccard"><div class="img"><img src="assets/img/clase2.webp" width="279" height="380" loading="lazy" alt="Clase tradicional en la app de Open English"></div><h3>Tradicional</h3><p>Perfecciona tu gramática y vocabulario con estudiantes de tu mismo nivel.</p></li>
+        <li class="ccard"><div class="img"><img src="assets/img/clase3.webp" width="279" height="380" loading="lazy" alt="Clase conversacional en la app de Open English"></div><h3>Conversacional</h3><p>Practica tu conversación con estudiantes de diferentes partes del mundo.</p></li>
+        <li class="ccard"><div class="img"><img src="assets/img/clase4.webp" width="279" height="380" loading="lazy" alt="Clase privada en la app de Open English"></div><h3>Privada</h3><p>Un profesor solo para ti, con feedback inmediato. Tiene un costo adicional.</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ============ GARANTÍA ============ -->
+  <section class="block" aria-labelledby="guar-title">
+    <div class="wrap guar">
+      <div class="badge" aria-hidden="true"><b>90</b><span>días</span></div>
+      <div class="gtext">
+        <h2 id="guar-title">Garantía: mejora tu inglés en 90 días</h2>
+        <p>Toma 60 clases en vivo en tus primeros 90 días. Si tu puntaje no mejora, te regalamos 6 meses más. Y si el curso no es para ti, te devolvemos el 100 % de tu dinero en los primeros 7 días.</p>
+        <div class="gmeta">
+          <button type="button" class="lnk" aria-expanded="false" aria-controls="garantia-cond" id="garantia-btn" data-dyn>Ver condiciones de la garantía<svg class="ic s16"><use href="#i-chevd"/></svg></button>
+          <small>Aplica al plan de 12 meses con pago único.</small>
+        </div>
+        <div class="gcond" id="garantia-cond" hidden>
+          <p>La presente garantía aplica exclusivamente a usuarios que hayan adquirido el plan Open English Adulto de 12 meses, bajo la modalidad de pago único por adelantado (upfront). No aplica para ningún otro producto, servicios adicionales o especiales. Para acceder al beneficio, el usuario deberá cumplir con las siguientes condiciones:</p>
+          <p><b>Asistencia a clases:</b> completar un mínimo de 60 clases en vivo dentro de los primeros 90 días naturales, contados a partir de la fecha de adquisición del curso.</p>
+          <p><b>Evaluación de progreso:</b> realizar una segunda evaluación de nivel de inglés entre los días 91 y 95 naturales posteriores a la fecha de compra. El resultado se comparará con el puntaje obtenido en la evaluación inicial realizada al momento de la inscripción.</p>
+          <p><b>Condiciones de evaluación:</b> la segunda evaluación utilizará preguntas diferentes a las de la evaluación inicial, pero del mismo nivel de dificultad, para medir el progreso del usuario en condiciones comparables.</p>
+          <p><b>Validación del cumplimiento:</b> Open English verificará el número mínimo de clases mediante los registros de su plataforma. Las evaluaciones deberán completarse conforme a las instrucciones establecidas. Las pruebas realizadas sin leer las preguntas o sin seguir adecuadamente las instrucciones podrán considerarse inválidas para efectos de esta garantía.</p>
+          <p><b>Beneficio de la garantía:</b> si el usuario cumple con todos los requisitos anteriores y su puntaje en la segunda evaluación no supera el obtenido en la evaluación inicial, Open English otorgará, sin costo adicional, una extensión de seis (6) meses a su plan contratado.</p>
+          <p><b>Política de reembolso durante los primeros 7 días:</b> si el usuario considera que el curso no satisface sus necesidades o expectativas, podrá solicitar el reembolso del 100 % del importe pagado, siempre que la solicitud se presente dentro de los primeros siete (7) días naturales posteriores a la fecha de compra. El reembolso estará sujeto al procedimiento establecido por Open English, sin perjuicio de los derechos que correspondan al consumidor conforme a la legislación aplicable.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PREGUNTAS FRECUENTES ============ -->
+  <section class="block" aria-labelledby="faq-title">
+    <div class="wrap">
+      <div class="head"><h2 id="faq-title">Preguntas frecuentes</h2></div>
+      <div class="faq">
+        <details class="fq" open><summary><b>¿De verdad es gratis?</b><span class="pm" aria-hidden="true"></span></summary><p>Sí. El test, tu reporte y tu plan son gratis y sin tarjeta. Si quieres seguir, un asesor te muestra los planes que van con tu meta.</p></details>
+        <details class="fq"><summary><b>¿Cómo funciona el test?</b><span class="pm" aria-hidden="true"></span></summary><p>Respondes 2 preguntas sobre ti y 8 de inglés: gramática, vocabulario y mensajes cortos para leer. Las del segundo bloque se ajustan a cómo te fue en el primero. Te damos un puntaje de 0 a 100 y tu área a mejorar. Es una guía, no una certificación.</p></details>
+        <details class="fq"><summary><b>¿Me van a llamar?</b><span class="pm" aria-hidden="true"></span></summary><p>Sí. Al terminar, un asesor de Open English te llama para explicarte tu plan y contarte sobre los cursos. Tu reporte lo ves y lo descargas aquí mismo.</p></details>
+        <details class="fq"><summary><b>¿Y si no tengo tiempo para un curso?</b><span class="pm" aria-hidden="true"></span></summary><p>Hay clase en vivo cada 30 minutos, de día y de noche. Entras cuando puedes, desde el móvil o el ordenador.</p></details>
+        <details class="fq"><summary><b>¿Los profesores son nativos?</b><span class="pm" aria-hidden="true"></span></summary><p>Sí, todos.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CIERRE ============ -->
+  <section class="block final-sec" aria-labelledby="final-title">
+    <div class="wrap final">
+      <div class="ring" aria-hidden="true"></div>
+      <img class="andres" src="assets/img/andres.webp" width="989" height="1120" loading="lazy" alt="Andrés Moreno, fundador de Open English">
+      <div class="cap"><b>Andrés Moreno</b><span>Fundador de Open English</span></div>
+      <div class="final-copy">
+        <h2 id="final-title">Descubre tu nivel real en 3 minutos</h2>
+        <p>Gratis y al instante. Te quedas con tu reporte y tu plan, pase lo que pase.</p>
+        <div><button type="button" class="btn" data-open-quiz>Empezar mi test gratis<span class="arr"><svg class="ic s20"><use href="#i-arrow"/></svg></span></button></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="ftr">
+  <div class="wrap ftr-in">
+    <div class="ftr-l"><span>Open English es parte de</span><img src="assets/img/openeducation.png" width="157" height="26" alt="Open Education"></div>
+    <div class="ftr-r">
+      <nav class="links" aria-label="Legal">
+        <a href="https://www.openenglish.es/terminos-y-condiciones/">Términos y condiciones</a>
+        <a href="https://www.openenglish.es/politica-de-privacidad/">Política de privacidad</a>
+        <a href="https://www.openenglish.es/politica-de-cookies/">Política de cookies</a>
+        <a href="https://www.openenglish.es/aviso-legal/">Aviso legal</a>
+        <a href="https://www.openenglish.es/mapa-del-sitio/">Mapa del sitio</a>
+      </nav>
+      <div class="meta">
+        <div class="lang"><span>Idioma</span><button type="button" data-lang="es" lang="es" title="Español" aria-pressed="true" class="on">ES</button><button type="button" data-lang="en" lang="en" title="English" aria-pressed="false">EN</button><button type="button" data-lang="pt" lang="pt-BR" title="Português" aria-pressed="false">PT</button></div>
+        <button type="button" class="lnk" id="cookie-open">Configurar cookies</button>
+      </div>
+      <p class="fine">Copyright © 2026 Open Education LLC. Todos los derechos reservados. El nombre y el logo de Open English son marcas registradas. Este sitio está protegido por reCAPTCHA y se aplican la <a href="https://policies.google.com/privacy">Política de Privacidad</a> y los <a href="https://policies.google.com/terms">Términos de Servicio</a> de Google.</p>
+    </div>
+  </div>
+</footer>
+
+<!-- ============ TEST (pantalla completa en móvil, ventana en escritorio) ============ -->
+<div class="quiz" id="quiz" role="dialog" aria-modal="true" aria-label="Test de nivel de inglés" hidden>
+  <div class="quiz-panel">
+    <div class="qtop">
+      <button type="button" class="tb" id="quiz-back" aria-label="Pregunta anterior"><svg class="ic s22"><use href="#i-chevl"/></svg></button>
+      <div class="stepper" id="quiz-stepper" aria-hidden="true">
+        <div class="seg"><div class="bar"><i></i></div><span>Tu test</span></div>
+        <div class="seg"><div class="bar"><i></i></div><span>Tus datos</span></div>
+        <div class="seg"><div class="bar"><i></i></div><span>Tu resultado</span></div>
+      </div>
+      <button type="button" class="tb" id="quiz-close" aria-label="Cerrar el test"><svg class="ic s22"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="qbody" id="quiz-body" data-dyn></div>
+  </div>
+</div>
+
+<!-- Barra fija en móvil -->
+<div class="sticky" id="sticky" data-dyn aria-hidden="true">
+  <button type="button" class="btn full" data-open-quiz tabindex="-1"><span class="sticky-label">Empezar mi test gratis</span><span class="arr"><svg class="ic s20"><use href="#i-arrow"/></svg></span></button>
+</div>
+
+<!-- Cookies. TODO: reemplazar por la CMP oficial (misma lógica: Rechazar tan visible como Aceptar) -->
+<div class="cookie-dim" id="cookie-dim" hidden></div>
+<div class="cookie" id="cookie" role="dialog" aria-labelledby="cookie-title" aria-describedby="cookie-txt" hidden>
+  <b id="cookie-title">Tú decides sobre las cookies</b>
+  <p id="cookie-txt">Usamos cookies propias y de terceros para medir y mejorar la web y mostrarte publicidad relevante. Puedes aceptarlas, rechazarlas o elegir cuáles. Más información en la <a href="https://www.openenglish.es/politica-de-cookies/">Política de cookies</a>.</p>
+  <div class="cprefs" id="cookie-prefs" hidden>
+    <label class="cpref"><span><b>Necesarias</b><small>Hacen funcionar la web. Siempre activas.</small></span><input type="checkbox" checked disabled></label>
+    <label class="cpref"><span><b>Analítica</b><small>Nos dicen cómo se usa la web para mejorarla.</small></span><input type="checkbox" id="ck-analytics"></label>
+    <label class="cpref"><span><b>Publicidad</b><small>Miden campañas y personalizan anuncios.</small></span><input type="checkbox" id="ck-ads"></label>
+  </div>
+  <div class="cbtns">
+    <button type="button" class="cb" data-consent="reject">Rechazar</button>
+    <button type="button" class="cb" data-consent="accept">Aceptar</button>
+  </div>
+  <button type="button" class="cset" id="cookie-config" data-dyn>Configurar cookies</button>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" data-dyn></div>
+</body>
+</html>
