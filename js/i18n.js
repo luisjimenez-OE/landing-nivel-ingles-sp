@@ -179,6 +179,12 @@ window.OE_I18N = {
       'Test de nivel de inglés': 'English level test',
       'Pregunta anterior': 'Previous question',
       'Cerrar el test': 'Close the test',
+      // Aviso de salida
+      'Cerrar': 'Close',
+      'Antes de irte: ¿cuál es tu nivel real de inglés?': 'Before you go: what is your real English level?',
+      'Son menos de 3 minutos y te quedas con el reporte.': 'It takes less than 3 minutes and you keep the report.',
+      'Hacer el test gratis': 'Take the free test',
+      'No, gracias': 'No thanks',
       // Cookies
       'Tú decides sobre las cookies': 'You’re in control of cookies',
       'Usamos cookies propias y de terceros para medir y mejorar la web y mostrarte publicidad relevante. Puedes aceptarlas, rechazarlas o elegir cuáles. Más información en la': 'We use our own and third-party cookies to measure and improve the site and to show you relevant ads. You can accept them, reject them or choose which ones to allow. Learn more in our',
@@ -332,6 +338,12 @@ window.OE_I18N = {
       'Test de nivel de inglés': 'Teste de nível de inglês',
       'Pregunta anterior': 'Pergunta anterior',
       'Cerrar el test': 'Fechar o teste',
+      // Aviso de salida
+      'Cerrar': 'Fechar',
+      'Antes de irte: ¿cuál es tu nivel real de inglés?': 'Antes de sair: qual é seu nível real de inglês?',
+      'Son menos de 3 minutos y te quedas con el reporte.': 'Leva menos de 3 minutos e você fica com o relatório.',
+      'Hacer el test gratis': 'Fazer o teste grátis',
+      'No, gracias': 'Não, obrigado',
       // Cookies
       'Tú decides sobre las cookies': 'Você decide sobre os cookies',
       'Usamos cookies propias y de terceros para medir y mejorar la web y mostrarte publicidad relevante. Puedes aceptarlas, rechazarlas o elegir cuáles. Más información en la': 'Usamos cookies próprios e de terceiros para medir e melhorar o site e mostrar publicidade relevante. Você pode aceitá-los, recusá-los ou escolher quais usar. Mais informações na',

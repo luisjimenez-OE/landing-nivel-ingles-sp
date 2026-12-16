@@ -461,7 +461,9 @@ select.inp.cc{width:112px;flex:none;padding:0 32px 0 14px;background:#fff url("d
   .hero-start,.hero-resume{gap:20px}
   .qh{font-size:28px}
   .opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  .opt{flex-direction:column;align-items:flex-start;justify-content:center;gap:10px;min-height:92px;padding:0 18px;border-radius:18px}
+  /* Mismo aire arriba y abajo: 18 px en los cuatro lados; el texto no se estira (antes empujaba el ícono contra el borde) */
+  .opt{flex-direction:column;align-items:flex-start;justify-content:center;gap:10px;padding:18px;border-radius:18px}
+  .opt b{flex:none}
   .opt .oi{width:40px;height:40px;border-radius:12px}
   .opt .chev{display:none}
 
@@ -562,3 +564,16 @@ select.inp.cc{width:112px;flex:none;padding:0 32px 0 14px;background:#fff url("d
   *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}
 }
 
+/* ---------- Aviso de salida (una vez por sesión) ---------- */
+.exit{position:fixed;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,40,.55);animation:exitIn .2s ease-out}
+.exit-sheet{position:relative;width:min(100%,460px);background:#fff;border-radius:24px;padding:32px 24px 18px;display:flex;flex-direction:column;gap:12px;
+  box-shadow:0 30px 80px -20px rgba(0,0,40,.45);animation:exitUp .3s cubic-bezier(.2,.8,.2,1)}
+.exit-sheet h3{font-size:24px;line-height:1.2;letter-spacing:-.5px;padding-right:44px}
+.exit-sheet p{font-size:15px;line-height:1.5;color:var(--muted)}
+.exit-sheet .btn{margin-top:8px}
+.exit-x{position:absolute;top:16px;right:16px;width:40px;height:40px;border-radius:50%;background:#F1F3F8;color:var(--navy);display:flex;align-items:center;justify-content:center;transition:background-color .15s}
+.exit-x:hover{background:#E4E8F1}
+.exit-no{align-self:center;font:600 15px/1.2 var(--font-body);color:var(--blue);text-decoration:underline;padding:12px}
+@keyframes exitIn{from{opacity:0}}
+@keyframes exitUp{from{opacity:0;transform:translateY(16px) scale(.98)}}
+@media (min-width:640px){.exit-sheet{padding:36px 32px 22px}.exit-sheet h3{font-size:28px}}

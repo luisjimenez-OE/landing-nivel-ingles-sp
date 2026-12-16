@@ -640,6 +640,39 @@
     updateGarantia();
   });
 
+  /* ---------------- Aviso de salida ---------------- */
+  // Igual que la landing actual: una sola vez por sesión, cuando el mouse sale por arriba de la ventana (escritorio)
+  // o al subir rápido la página (pantallas táctiles). No sale con el test abierto, con resultado o con el aviso de cookies a la vista.
+  var exitBox = $('#exit'), EXIT_KEY = 'oe_nivel_exit_v1', exitFrom = null, ups = [];
+  function maybeExit(reason) {
+    if (!exitBox.hidden || !quiz.hidden || S.done || !cookie.hidden) return;
+    try { if (sessionStorage.getItem(EXIT_KEY)) return; sessionStorage.setItem(EXIT_KEY, '1'); } catch (e) { return; }
+    exitFrom = document.activeElement;
+    exitBox.hidden = false;
+    $('[data-exit-cta]', exitBox).focus({ preventScroll: true });
+    window.dataLayer = window.dataLayer || [];
+    window.dataLayer.push({ event: 'oe_quiz_cards_exit', oe_quiz_cards_exit: reason, lang: LANG });
+  }
+  function closeExit(restore) {
+    if (exitBox.hidden) return;
+    exitBox.hidden = true;
+    if (restore !== false && exitFrom && exitFrom.focus) exitFrom.focus({ preventScroll: true });
+  }
+  document.addEventListener('mouseout', function (e) { if (!e.relatedTarget && e.clientY < 8) maybeExit('exit-intent'); });
+  // Mismo umbral que la landing actual (subir 700 px en menos de 300 ms), pero medido en esa ventana de tiempo:
+  // en un celular cada evento de scroll avanza poco, y comparar solo dos eventos seguidos casi nunca lo dispara.
+  // Solo en pantallas táctiles: en escritorio ya avisa el mouse, y subir rápido con la rueda no es querer irse.
+  var touchOnly = window.matchMedia('(hover: none), (pointer: coarse)');
+  window.addEventListener('scroll', function () {
+    if (!touchOnly.matches) return;
+    var y = window.scrollY || window.pageYOffset || 0, now = Date.now(), top = y;
+    ups.push([y, now]);
+    while (ups.length && now - ups[0][1] > 300) ups.shift();
+    ups.forEach(function (p) { if (p[0] > top) top = p[0]; });
+    if (top - y > 700 && y > 600) maybeExit('scroll-up');
+  }, { passive: true });
+  exitBox.addEventListener('click', function (e) { if (e.target === exitBox || e.target.closest('[data-exit-close]')) closeExit(); });
+
   /* ---------------- Eventos generales ---------------- */
   $$('#hero-start [data-meta]').forEach(function (b) {
     b.addEventListener('click', function () {
@@ -650,7 +683,8 @@
   });
   document.addEventListener('click', function (e) {
     var o = e.target.closest('[data-open-quiz]');
-    if (o) openQuiz(o);
+    if (o && o.closest('#exit')) { closeExit(false); openQuiz(exitFrom); }
+    else if (o) openQuiz(o);
     var l = e.target.closest('[data-lang]');
     if (l) setLang(l.getAttribute('data-lang'), true);
   });
@@ -663,6 +697,15 @@
   backBtn.addEventListener('click', prev);
   quiz.addEventListener('click', function (e) { if (e.target === quiz) closeQuiz(); });
   document.addEventListener('keydown', function (e) {
+    if (!exitBox.hidden) {                                   // aviso de salida: Esc lo cierra y el foco no sale de él
+      if (e.key === 'Escape') { closeExit(); return; }
+      if (e.key === 'Tab') {
+        var xb = $$('button', exitBox);
+        if (e.shiftKey && document.activeElement === xb[0]) { e.preventDefault(); xb[xb.length - 1].focus(); }
+        else if (!e.shiftKey && document.activeElement === xb[xb.length - 1]) { e.preventDefault(); xb[0].focus(); }
+      }
+      return;
+    }
     if (quiz.hidden) return;
     if (e.key === 'Escape') { closeQuiz(); return; }
     if (e.key === 'Tab') {                                   // foco atrapado dentro del test
