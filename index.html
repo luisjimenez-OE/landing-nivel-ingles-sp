@@ -8,6 +8,7 @@
 <!-- PROTOTIPO: quitar noindex al publicar -->
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#0066FF">
+<link rel="icon" href="assets/img/favicon.ico">
 <link rel="preload" href="assets/fonts/Poppins-Bold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/Inter-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/styles.css">
@@ -45,6 +46,11 @@
 </svg>
 
 <a class="skip" href="#main">Saltar al contenido</a>
+
+<!-- Clases en vivo: barra fija arriba, siempre a la vista, con cuenta regresiva a la próxima clase (:00 o :30) -->
+<div class="ann" id="ann">
+  <div class="wrap ann-in"><span class="dot" aria-hidden="true"></span><span>Clases en vivo cada 30 minutos · la próxima en <b class="cd" data-cd data-dyn>30:00</b></span></div>
+</div>
 
 <header class="hdr">
   <div class="wrap hdr-in">
@@ -132,9 +138,22 @@
     <div class="wrap stats-in">
       <div class="stat"><b>48</b><span>clases en vivo al día</span></div>
       <div class="stat"><b>24/7</b><span>profesores nativos, sin horario fijo</span></div>
-      <!-- TODO: confirmar cifra (la home dice +3,5 M; la landing actual, +4 M) -->
-      <div class="stat"><b>+3,5 M</b><span>estudiantes en Open English</span></div>
+      <div class="stat"><b>+4 M</b><span>estudiantes en Open English</span></div>
       <div class="stat"><b>+15</b><span>años enseñando inglés online</span></div>
+    </div>
+  </section>
+
+  <!-- ============ COMO SE VIO EN (medios) ============ -->
+  <!-- Mismos medios que la landing en vivo, también en España (Marce, 18-dic: social proof en todas las versiones en español). TODO: confirmar que cada nota existe, enlazarla y pedir los logos en SVG a Prensa -->
+  <section class="press" aria-labelledby="press-title">
+    <div class="wrap press-in">
+      <h2 class="eyebrow" id="press-title">Como se vio en</h2>
+      <ul class="logos">
+        <li><img class="lg-bbc" src="assets/img/press-bbc.webp" width="105" height="30" loading="lazy" alt="BBC"></li>
+        <li><img class="lg-wsj" src="assets/img/press-wsj.webp" width="196" height="17" loading="lazy" alt="The Wall Street Journal"></li>
+        <li><img class="lg-mh" src="assets/img/press-miami-herald.webp" width="180" height="30" loading="lazy" alt="Miami Herald"></li>
+        <li><img class="lg-w" src="assets/img/press-w-radio.webp" width="66" height="42" loading="lazy" alt="W Radio"></li>
+      </ul>
     </div>
   </section>
 
@@ -301,7 +320,6 @@
       </nav>
       <div class="meta">
         <div class="lang"><span>Idioma</span><button type="button" data-lang="es" lang="es" title="Español" aria-pressed="true" class="on">ES</button><button type="button" data-lang="en" lang="en" title="English" aria-pressed="false">EN</button><button type="button" data-lang="pt" lang="pt-BR" title="Português" aria-pressed="false">PT</button></div>
-        <button type="button" class="lnk" id="cookie-open">Configurar cookies</button>
       </div>
       <p class="fine">Copyright © 2026 Open Education LLC. Todos los derechos reservados. El nombre y el logo de Open English son marcas registradas. Este sitio está protegido por reCAPTCHA y se aplican la <a href="https://policies.google.com/privacy">Política de Privacidad</a> y los <a href="https://policies.google.com/terms">Términos de Servicio</a> de Google.</p>
     </div>
@@ -329,21 +347,10 @@
   <button type="button" class="btn full" data-open-quiz tabindex="-1"><span class="sticky-label">Empezar mi test gratis</span><span class="arr"><svg class="ic s20"><use href="#i-arrow"/></svg></span></button>
 </div>
 
-<!-- Cookies. TODO: reemplazar por la CMP oficial (misma lógica: Rechazar tan visible como Aceptar) -->
-<div class="cookie-dim" id="cookie-dim" hidden></div>
-<div class="cookie" id="cookie" role="dialog" aria-labelledby="cookie-title" aria-describedby="cookie-txt" hidden>
-  <b id="cookie-title">Tú decides sobre las cookies</b>
-  <p id="cookie-txt">Usamos cookies propias y de terceros para medir y mejorar la web y mostrarte publicidad relevante. Puedes aceptarlas, rechazarlas o elegir cuáles. Más información en la <a href="https://www.openenglish.es/politica-de-cookies/">Política de cookies</a>.</p>
-  <div class="cprefs" id="cookie-prefs" hidden>
-    <label class="cpref"><span><b>Necesarias</b><small>Hacen funcionar la web. Siempre activas.</small></span><input type="checkbox" checked disabled></label>
-    <label class="cpref"><span><b>Analítica</b><small>Nos dicen cómo se usa la web para mejorarla.</small></span><input type="checkbox" id="ck-analytics"></label>
-    <label class="cpref"><span><b>Publicidad</b><small>Miden campañas y personalizan anuncios.</small></span><input type="checkbox" id="ck-ads"></label>
-  </div>
-  <div class="cbtns">
-    <button type="button" class="cb" data-consent="reject">Rechazar</button>
-    <button type="button" class="cb" data-consent="accept">Aceptar</button>
-  </div>
-  <button type="button" class="cset" id="cookie-config" data-dyn>Configurar cookies</button>
+<!-- Aviso de cookies: el mismo de la landing actual (texto, diseño y funcionamiento), sin cambios. El texto lo pinta app.js (i18n → ck.*) -->
+<div class="text-center cookiealert campaign-cookie" role="region" aria-label="Aviso de cookies" data-cookie-name="acceptCookiesSpain" data-dyn>
+  <p class="cookie-copy">Open English usa cookies para asegurar que obtengas la mejor experiencia en nuestro sitio web. Continua navegando este sitio, aceptando el uso de cookies. Para más información consulta nuestra <a href="https://www.openenglish.es/politica-de-cookies/" target="_blank" rel="noopener noreferrer">Política de Cookies</a>.</p>
+  <button type="button" class="acceptcookies" id="cn-accept-cookie">Aceptar</button>
 </div>
 
 <div class="exit" id="exit" hidden>
@@ -355,6 +362,12 @@
     <button type="button" class="exit-no" data-exit-close>No, gracias</button>
   </div>
 </div>
+<!-- Avisos de personas, como la landing actual (mismos nombres y textos; marcados «legal-review» en su código) -->
+<div class="ptoast" id="ptoast" role="status" aria-live="polite" data-dyn>
+  <span class="av" aria-hidden="true"><svg class="ic s18"><use href="#i-check"/></svg></span>
+  <div><b id="pt-title"></b><small id="pt-sub"></small></div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite" data-dyn></div>
 </body>
 </html>

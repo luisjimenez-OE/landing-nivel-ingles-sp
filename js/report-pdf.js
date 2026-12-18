@@ -76,24 +76,27 @@
 
   function hex16(s) { var o = '<FEFF'; for (var i = 0; i < s.length; i++) o += ('000' + s.charCodeAt(i).toString(16).toUpperCase()).slice(-4); return o + '>'; }
 
-  /* d = { title, date, greeting, intro, points, of, levelLabel, level, sentence, areasTitle,
-           areas:[{label,value,pct,low}], gapTitle, gapText, planTitle, weeksTitle, weeks:[{label,text}],
-           nextTitle, nextText, warn, note, site } */
+  /* d = { title, date, name, points, of, level, sentence, areasTitle, areas:[{label,value,pct,low}],
+           gapTitle, gapText (vacíos si no hay área de mejora), planTitle, weeksTitle, weeks:[{label,text}], note }
+     Mismo contenido que el PDF de la landing actual, con el diseño de la nueva. */
   function build(d) {
     var doc = new Doc(), y, inner = PW - 2 * M;
 
     // Cabecera
     doc.logo(M, 38, 30);
     doc.text(d.title, PW - M, 52, 11, true, C.navy, 'right');
-    doc.text(d.date, PW - M, 67, 9, false, C.muted, 'right');
+    // Con nombre, la fecha va en su misma línea (a la derecha), como en el PDF de la landing actual
+    if (!d.name) doc.text(d.date, PW - M, 67, 9, false, C.muted, 'right');
     doc.line(M, 90, PW - M, 90, C.track, 1);
 
-    // Saludo
-    doc.text(d.greeting, M, 128, 22, true, C.navy);
-    doc.text(d.intro, M, 148, 11, false, C.muted);
+    // Nombre y fecha
+    if (d.name) {
+      doc.text(d.name, M, 130, 22, true, C.navy);
+      doc.text(d.date, PW - M, 130, 9, false, C.muted, 'right');
+    }
 
     // Puntaje y nivel
-    var top = 168, tx = M + 160, tw = PW - M - 24 - tx;
+    var top = d.name ? 156 : 116, tx = M + 160, tw = PW - M - 24 - tx;
     var sl = wrap(d.sentence, false, 11, tw), ch = Math.max(150, 96 + sl.length * 15 + 24);
     doc.rrect(M, top, inner, ch, 16, C.soft);
     var cx = M + 80, cy = top + ch / 2;
@@ -101,10 +104,9 @@
     if (d.points > 0) doc.arc(cx, cy, 50, Math.min(d.points, 100) * 3.6, C.blue, 12, d.points < 100);
     doc.text(String(d.points), cx, cy + 9, 30, true, C.navy, 'center');
     doc.text(d.of, cx, cy + 25, 9, false, C.muted, 'center');
-    var ly = top + (ch - (64 + sl.length * 15)) / 2;
-    doc.text(d.levelLabel, tx, ly + 10, 9, true, C.blue);
-    doc.text(d.level, tx, ly + 36, 20, true, C.navy);
-    doc.lines(sl, tx, ly + 58, 11, false, C.ink, 15);
+    var ly = top + (ch - (38 + sl.length * 15)) / 2;
+    doc.text(d.level, tx, ly + 18, 20, true, C.navy);
+    doc.lines(sl, tx, ly + 40, 11, false, C.ink, 15);
 
     // Aciertos por área
     y = top + ch + 36;
@@ -119,13 +121,16 @@
       y += 25;
     });
 
-    // Área de mejora
+    // Área de mejora (solo si hay una)
     y += 2;
-    var gl = wrap(d.gapText, false, 10.5, inner - 32), gh = 40 + gl.length * 14 + 6;
-    doc.rrect(M, y, inner, gh, 12, C.peach);
-    doc.text(d.gapTitle, M + 16, y + 24, 11.5, true, C.navy);
-    doc.lines(gl, M + 16, y + 42, 10.5, false, C.ink, 14);
-    y += gh + 34;
+    if (d.gapTitle) {
+      var gl = wrap(d.gapText, false, 10.5, inner - 32), gh = 40 + gl.length * 14 + 6;
+      doc.rrect(M, y, inner, gh, 12, C.peach);
+      doc.text(d.gapTitle, M + 16, y + 24, 11.5, true, C.navy);
+      doc.lines(gl, M + 16, y + 42, 10.5, false, C.ink, 14);
+      y += gh;
+    }
+    y += 34;
 
     // Plan de 90 días
     doc.text(d.planTitle, M, y, 13, true, C.navy);
@@ -140,18 +145,10 @@
       y += Math.max(28, wl.length * 14 + 14);
     });
 
-    // Siguiente paso
-    y += 4;
-    var nl = wrap(d.nextText, false, 10, inner - 40), nh = 44 + nl.length * 13;
-    doc.rrect(M, y, inner, nh, 14, C.navy);
-    doc.text(d.nextTitle, M + 20, y + 25, 12, true, C.white);
-    doc.lines(nl, M + 20, y + 43, 10, false, C.white, 13);
-
-    // Pie
-    var fy = PH - 44, fl = wrap(d.note, false, 8.5, inner - 90);
-    if (d.warn) { var wl2 = wrap(d.warn, true, 8.5, inner); doc.lines(wl2, M, fy - 14 * wl2.length - 4, 8.5, true, C.orange, 11); }
+    // Pie: nota del test
+    var fl = wrap(d.note, false, 8.5, inner), fy = PH - 44 - 11 * (fl.length - 1);
+    doc.line(M, fy - 18, PW - M, fy - 18, C.track, 0.8);
     doc.lines(fl, M, fy, 8.5, false, C.muted, 11);
-    doc.text(d.site, PW - M, fy, 8.5, true, C.blue, 'right');
 
     // Ensamblado del archivo
     var content = doc.o.join('\n');

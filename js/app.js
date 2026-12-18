@@ -1,25 +1,30 @@
 /* =========================================================
-   Landing «Test de nivel de inglés» · Open English España
+   Landing «Test de nivel de inglés» · Open English España (versión SP, precios en €)
    PROTOTIPO FUNCIONAL. No envía datos a ningún servidor:
    submitLead() simula el envío y deja el payload en la consola.
 
-   Banco de preguntas, ruteo adaptativo y puntaje copiados de la
-   landing actual (config «oe-campaign-quiz-cards», versión 0ab1f8e8):
-   - 2 formas (A/B) al azar, 4 preguntas de arranque y 4 según los
-     aciertos del arranque (≤1 → bloque bajo, 4 → alto, resto → medio).
-   - Puntaje = suma de pesos acertados / 26 × 100.
-   - Niveles: inicial (0+), básico (25+), intermedio (55+).
-   Textos en js/i18n.js (es/en). PDF del reporte en js/report-pdf.js.
+   Test igual al de la landing actual (config «oe-campaign-quiz-cards», versión 0ab1f8e8):
+   - 2 formas (A/B): ?forma= manda; si no, la menos usada en este navegador (la 1.ª vez, la A).
+   - 4 preguntas de arranque y 4 según los aciertos del arranque (≤1 → bloque bajo, 4 → alto,
+     resto → medio). Opciones barajadas con el mismo algoritmo.
+   - Puntaje = suma de pesos acertados / 26 × 100. Niveles: en ceros (0+), básico (25+), intermedio (55+).
+   - Resultado, guía, bonos, PDF y atribución con los mismos textos que la actual.
+   Textos en js/i18n.js (es/en/pt). PDF del reporte en js/report-pdf.js.
+   Formulario de datos igual al de la landing actual (config «oe-quiz-cards-lead», variante
+   quiz-cards-details), salvo que nombre, apellido y correo van en una misma vista:
+   nombre + apellido + correo → celular. Mismas validaciones, consentimiento (versión 2026-10-14),
+   lista de países y cuerpo del lead.
    ========================================================= */
 (function () {
   'use strict';
 
   /* ---------------- Configuración ---------------- */
+  // Teléfono de la landing actual de España (openenglish.es/lp/nivel-de-ingles/)
   var PHONE = { show: '+34 919 617 101', tel: '+34919617101' };
   var STORE = 'oe_nivel_test_v1';          // progreso del test (sessionStorage, sin email ni móvil)
-  var CONSENT = 'oe_cookie_consent_v1';    // elección de cookies (localStorage)
   var ATTRIB = 'oe_nivel_attrib_v1';       // UTM y click IDs de la visita (sessionStorage)
   var LANG_KEY = 'oe_nivel_lang_v1';       // idioma elegido (localStorage)
+  var TEST_VERSION = 'proto-sp-2';         // versión del test que se guarda en cada intento y va en el lead
 
   var SKILLS = ['grammar', 'vocabulary', 'reading'];
   var META = [{ id: 'trabajo', icon: 'briefcase' }, { id: 'viajar', icon: 'plane' }, { id: 'estudiar', icon: 'cap' }, { id: 'para-mi', icon: 'chat' }];
@@ -87,16 +92,211 @@
     'Búsqueda en Google', 'Ya fue estudiante', 'Redes sociales - Tik Tok', 'Redes sociales - Youtube', 'Convenio empresarial', 'ChatGPT u otra IA',
     'Influenciador o creador de contenido', 'WhatsApp', 'Referido de estudiante', 'Evento o feria', 'Otro medio', 'No recuerda'];
   var ATTR_PINNED = [13, 14];              // «Otro» y «No recuerdo» siempre al final; el resto se baraja
-  var CC = [
-    ['+34', 'ES'], ['+351', 'PT'], ['+33', 'FR'], ['+44', 'UK'], ['+49', 'DE'], ['+39', 'IT'], ['+41', 'CH'],
-    ['+1', 'US'], ['+52', 'MX'], ['+57', 'CO'], ['+54', 'AR'], ['+58', 'VE'], ['+51', 'PE'], ['+56', 'CL'], ['+593', 'EC']
-  ];
-  var MAIL_FIX = {
-    'gmial.com': 'gmail.com', 'gmal.com': 'gmail.com', 'gmai.com': 'gmail.com', 'gmail.co': 'gmail.com', 'gmail.es': 'gmail.com', 'gmaill.com': 'gmail.com',
-    'hotmial.com': 'hotmail.com', 'hotmal.com': 'hotmail.com', 'hotmai.com': 'hotmail.com', 'hotmail.co': 'hotmail.com', 'hotmil.com': 'hotmail.com',
-    'outlok.com': 'outlook.com', 'outlook.co': 'outlook.com', 'outllok.com': 'outlook.com',
-    'yaho.com': 'yahoo.com', 'yahoo.co': 'yahoo.com', 'yaho.es': 'yahoo.es'
+  // ===== Formulario de datos (copiado de la landing actual de España, config «oe-quiz-cards-lead»: igual a la de
+  // EE. UU. salvo el origen del lead, el país por defecto y los enlaces legales de openenglish.es) =====
+  var LEAD_CFG = {
+    slug: 'nivel-de-ingles', variant: 'quiz-cards-details', organization: 'Open English', source: 'OE.com ES Legacy',
+    consentVersion: '2026-10-14', usaCountries: ['us', 'pr'], adultAgeRangeId: 6, defaultCountry: 'es',
+    privacyUrl: 'https://www.openenglish.es/politica-de-privacidad/', termsUrl: 'https://www.openenglish.es/terminos-y-condiciones/'
   };
+  var NAME_RE = new RegExp("^[A-Za-zÀ-ſЀ-ӿ\\s]+$");
+  var EMAIL_RE = new RegExp("^(?:[a-zA-Z0-9!¡#$%&'*+/=?¿^_`{|}~-]+(?:\\.[a-zA-Z0-9!¡#$%&'*+/=?¿^_`{|}~-]+)*|\"(?:[\\x01-\\x08\\x0b\\x0c\\x0e-\\x1f\\x21\\x23-\\x5b\\x5d-\\x7f]|\\\\[\\x01-\\x09\\x0b\\x0c\\x0e-\\x7f])*\")@(?:(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?\\.)+[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?|\\[(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?|[a-zA-Z0-9-]*[a-zA-Z0-9]:(?:[\\x01-\\x08\\x0b\\x0c\\x0e-\\x1f\\x21-\\x5a\\x53-\\x7f]|\\\\[\\x01-\\x09\\x0b\\x0c\\x0e-\\x7f])+)\\])$");
+  // Países del selector, en el mismo orden (los más usados primero): [iso, código, nombre es, nombre en, nombre pt]
+  var COUNTRIES = [
+    ["ar", "54", "Argentina", "Argentina", "Argentina"],
+    ["bo", "591", "Bolivia", "Bolivia", "Bolívia"],
+    ["br", "55", "Brasil", "Brazil", "Brasil"],
+    ["cl", "56", "Chile", "Chile", "Chile"],
+    ["co", "57", "Colombia", "Colombia", "Colômbia"],
+    ["cr", "506", "Costa Rica", "Costa Rica", "Costa Rica"],
+    ["ec", "593", "Ecuador", "Ecuador", "Equador"],
+    ["sv", "503", "El Salvador", "El Salvador", "El Salvador"],
+    ["es", "34", "España", "Spain", "Espanha"],
+    ["us", "1", "Estados Unidos de América", "United States", "Estados Unidos"],
+    ["gt", "502", "Guatemala", "Guatemala", "Guatemala"],
+    ["hn", "504", "Honduras", "Honduras", "Honduras"],
+    ["mx", "52", "México", "Mexico", "México"],
+    ["ni", "505", "Nicaragua", "Nicaragua", "Nicarágua"],
+    ["pa", "507", "Panama", "Panama", "Panamá"],
+    ["py", "595", "Paraguay", "Paraguay", "Paraguai"],
+    ["pe", "51", "Perú", "Peru", "Peru"],
+    ["pr", "1", "Puerto Rico", "Puerto Rico", "Porto Rico"],
+    ["do", "1", "República Dominicana", "Dominican Republic", "República Dominicana"],
+    ["tr", "90", "Türkiye", "Türkiye", "Turquia"],
+    ["uy", "598", "Uruguay", "Uruguay", "Uruguai"],
+    ["ve", "58", "Venezuela", "Venezuela", "Venezuela"],
+    ["af", "93", "Afganistán", "Afghanistan", "Afeganistão"],
+    ["al", "355", "Albania", "Albania", "Albânia"],
+    ["de", "49", "Alemania", "Germany", "Alemanha"],
+    ["ad", "376", "Andorra", "Andorra", "Andorra"],
+    ["ao", "244", "Angola", "Angola", "Angola"],
+    ["ag", "1", "Antigua y Barbuda", "Antigua & Barbuda", "Antígua e Barbuda"],
+    ["sa", "966", "Arabia Saudí", "Saudi Arabia", "Arábia Saudita"],
+    ["dz", "213", "Argelia", "Algeria", "Argélia"],
+    ["am", "374", "Armenia", "Armenia", "Armênia"],
+    ["aw", "297", "Aruba", "Aruba", "Aruba"],
+    ["au", "61", "Australia", "Australia", "Austrália"],
+    ["at", "43", "Austria", "Austria", "Áustria"],
+    ["az", "994", "Azerbaiyán", "Azerbaijan", "Azerbaijão"],
+    ["bs", "1", "Bahamas", "Bahamas", "Bahamas"],
+    ["bh", "973", "Bahréin", "Bahrain", "Barein"],
+    ["bd", "880", "Bangladesh", "Bangladesh", "Bangladesh"],
+    ["bb", "1", "Barbados", "Barbados", "Barbados"],
+    ["be", "32", "Bélgica", "Belgium", "Bélgica"],
+    ["bz", "501", "Belice", "Belize", "Belize"],
+    ["bj", "229", "Benín", "Benin", "Benin"],
+    ["bm", "1", "Bermudas", "Bermuda", "Bermudas"],
+    ["by", "375", "Bielorrusia", "Belarus", "Bielorrússia"],
+    ["ba", "387", "Bosnia y Herzegovina", "Bosnia & Herzegovina", "Bósnia e Herzegovina"],
+    ["bw", "267", "Botsuana", "Botswana", "Botsuana"],
+    ["bn", "673", "Brunei Darussalam", "Brunei", "Brunei"],
+    ["bg", "359", "Bulgaria", "Bulgaria", "Bulgária"],
+    ["bf", "226", "Burkina Faso", "Burkina Faso", "Burquina Faso"],
+    ["bi", "257", "Burundi", "Burundi", "Burundi"],
+    ["bt", "975", "Bután", "Bhutan", "Butão"],
+    ["cv", "238", "Cabo Verde", "Cape Verde", "Cabo Verde"],
+    ["kh", "855", "Camboya", "Cambodia", "Camboja"],
+    ["cm", "237", "Camerún", "Cameroon", "Camarões"],
+    ["ca", "1", "Canadá", "Canada", "Canadá"],
+    ["td", "235", "Chad", "Chad", "Chade"],
+    ["cn", "86", "China", "China", "China"],
+    ["cy", "357", "Chipre", "Cyprus", "Chipre"],
+    ["va", "379", "Ciudad del Vaticano", "Vatican City", "Cidade do Vaticano"],
+    ["km", "269", "Comoras", "Comoros", "Comores"],
+    ["kr", "82", "Corea, República de", "South Korea", "Coreia do Sul"],
+    ["ci", "225", "Costa de Marfil", "Côte d’Ivoire", "Costa do Marfim"],
+    ["hr", "385", "Croacia", "Croatia", "Croácia"],
+    ["cw", "599", "Curaçao", "Curaçao", "Curaçao"],
+    ["dk", "45", "Dinamarca", "Denmark", "Dinamarca"],
+    ["dm", "1", "Dominica", "Dominica", "Dominica"],
+    ["eg", "20", "Egipto", "Egypt", "Egito"],
+    ["ae", "971", "Emiratos Árabes Unidos", "United Arab Emirates", "Emirados Árabes Unidos"],
+    ["er", "291", "Eritrea", "Eritrea", "Eritreia"],
+    ["sk", "421", "Eslovaquia", "Slovakia", "Eslováquia"],
+    ["si", "386", "Eslovenia", "Slovenia", "Eslovênia"],
+    ["ee", "372", "Estonia", "Estonia", "Estônia"],
+    ["et", "251", "Etiopía", "Ethiopia", "Etiópia"],
+    ["ph", "63", "Filipinas", "Philippines", "Filipinas"],
+    ["fi", "358", "Finlandia", "Finland", "Finlândia"],
+    ["fj", "679", "Fiyi", "Fiji", "Fiji"],
+    ["fr", "33", "Francia", "France", "França"],
+    ["ga", "241", "Gabón", "Gabon", "Gabão"],
+    ["gm", "220", "Gambia", "Gambia", "Gâmbia"],
+    ["ge", "995", "Georgia", "Georgia", "Geórgia"],
+    ["gh", "233", "Ghana", "Ghana", "Gana"],
+    ["gd", "1", "Granada", "Grenada", "Granada"],
+    ["gr", "30", "Grecia", "Greece", "Grécia"],
+    ["gn", "224", "Guinea", "Guinea", "Guiné"],
+    ["gq", "240", "Guinea Ecuatorial", "Equatorial Guinea", "Guiné Equatorial"],
+    ["gw", "245", "Guinea-Bissau", "Guinea-Bissau", "Guiné-Bissau"],
+    ["gy", "592", "Guyana", "Guyana", "Guiana"],
+    ["ht", "509", "Haití", "Haiti", "Haiti"],
+    ["hu", "36", "Hungría", "Hungary", "Hungria"],
+    ["in", "91", "India", "India", "Índia"],
+    ["id", "62", "Indonesia", "Indonesia", "Indonésia"],
+    ["iq", "964", "Iraq", "Iraq", "Iraque"],
+    ["ie", "353", "Irlanda", "Ireland", "Irlanda"],
+    ["is", "354", "Islandia", "Iceland", "Islândia"],
+    ["mh", "692", "Islas Marshall", "Marshall Islands", "Ilhas Marshall"],
+    ["sb", "677", "Islas Salomón", "Solomon Islands", "Ilhas Salomão"],
+    ["il", "972", "Israel", "Israel", "Israel"],
+    ["it", "39", "Italia", "Italy", "Itália"],
+    ["jm", "1", "Jamaica", "Jamaica", "Jamaica"],
+    ["jp", "81", "Japón", "Japan", "Japão"],
+    ["jo", "962", "Jordania", "Jordan", "Jordânia"],
+    ["kz", "7", "Kazajistán", "Kazakhstan", "Cazaquistão"],
+    ["ke", "254", "Kenia", "Kenya", "Quênia"],
+    ["kg", "996", "Kirguistán", "Kyrgyzstan", "Quirguistão"],
+    ["ki", "686", "Kiribati", "Kiribati", "Quiribati"],
+    ["kw", "965", "Kuwait", "Kuwait", "Kuwait"],
+    ["ls", "266", "Lesoto", "Lesotho", "Lesoto"],
+    ["lv", "371", "Letonia", "Latvia", "Letônia"],
+    ["lb", "961", "Líbano", "Lebanon", "Líbano"],
+    ["lr", "231", "Liberia", "Liberia", "Libéria"],
+    ["ly", "218", "Libia", "Libya", "Líbia"],
+    ["li", "423", "Liechtenstein", "Liechtenstein", "Liechtenstein"],
+    ["lt", "370", "Lituania", "Lithuania", "Lituânia"],
+    ["lu", "352", "Luxemburgo", "Luxembourg", "Luxemburgo"],
+    ["mk", "389", "Macedonia, República de", "North Macedonia", "Macedônia do Norte"],
+    ["mg", "261", "Madagascar", "Madagascar", "Madagascar"],
+    ["my", "60", "Malasia", "Malaysia", "Malásia"],
+    ["mw", "265", "Malaui", "Malawi", "Malaui"],
+    ["mv", "960", "Maldivas", "Maldives", "Maldivas"],
+    ["ml", "223", "Malí", "Mali", "Mali"],
+    ["mt", "356", "Malta", "Malta", "Malta"],
+    ["ma", "212", "Marruecos", "Morocco", "Marrocos"],
+    ["mu", "230", "Mauricio", "Mauritius", "Maurício"],
+    ["mr", "222", "Mauritania", "Mauritania", "Mauritânia"],
+    ["fm", "691", "Micronesia, Estados Federados de", "Micronesia", "Micronésia"],
+    ["md", "373", "Moldavia", "Moldova", "Moldávia"],
+    ["mc", "377", "Mónaco", "Monaco", "Mônaco"],
+    ["mn", "976", "Mongolia", "Mongolia", "Mongólia"],
+    ["me", "382", "Montenegro", "Montenegro", "Montenegro"],
+    ["mz", "258", "Mozambique", "Mozambique", "Moçambique"],
+    ["mm", "95", "Myanmar", "Myanmar (Burma)", "Mianmar (Birmânia)"],
+    ["na", "264", "Namibia", "Namibia", "Namíbia"],
+    ["nr", "674", "Nauru", "Nauru", "Nauru"],
+    ["np", "977", "Nepal", "Nepal", "Nepal"],
+    ["ne", "227", "Níger", "Niger", "Níger"],
+    ["ng", "234", "Nigeria", "Nigeria", "Nigéria"],
+    ["no", "47", "Noruega", "Norway", "Noruega"],
+    ["nz", "64", "Nueva Zelanda", "New Zealand", "Nova Zelândia"],
+    ["om", "968", "Omán", "Oman", "Omã"],
+    ["nl", "31", "Países Bajos", "Netherlands", "Países Baixos"],
+    ["pk", "92", "Pakistán", "Pakistan", "Paquistão"],
+    ["pw", "680", "Palaos", "Palau", "Palau"],
+    ["pg", "675", "Papúa Nueva Guinea", "Papua New Guinea", "Papua-Nova Guiné"],
+    ["pl", "48", "Polonia", "Poland", "Polônia"],
+    ["pt", "351", "Portugal", "Portugal", "Portugal"],
+    ["ru", "7", "Pоссия", "Russia", "Rússia"],
+    ["qa", "974", "Qatar", "Qatar", "Catar"],
+    ["gb", "44", "Reino Unido", "United Kingdom", "Reino Unido"],
+    ["cf", "236", "República Centroafricana", "Central African Republic", "República Centro-Africana"],
+    ["cz", "420", "República Checa", "Czechia", "Tchéquia"],
+    ["cd", "243", "República Democrática Popular Del Congo", "Congo - Kinshasa", "Congo - Kinshasa"],
+    ["la", "856", "República Democrática Popular Lao", "Laos", "Laos"],
+    ["rw", "250", "Ruanda", "Rwanda", "Ruanda"],
+    ["ro", "40", "Rumania", "Romania", "Romênia"],
+    ["ws", "685", "Samoa", "Samoa", "Samoa"],
+    ["kn", "1", "San Cristóbal y Nieves", "St. Kitts & Nevis", "São Cristóvão e Névis"],
+    ["sm", "378", "San Marino", "San Marino", "San Marino"],
+    ["vc", "1", "San Vicente y las Granadinas", "St. Vincent & Grenadines", "São Vicente e Granadinas"],
+    ["lc", "1", "Santa Lucía", "St. Lucia", "Santa Lúcia"],
+    ["st", "239", "Santo Tomé y Príncipe", "São Tomé & Príncipe", "São Tomé e Príncipe"],
+    ["sn", "221", "Senegal", "Senegal", "Senegal"],
+    ["rs", "381", "Serbia", "Serbia", "Sérvia"],
+    ["sc", "248", "Seychelles", "Seychelles", "Seicheles"],
+    ["sl", "232", "Sierra Leona", "Sierra Leone", "Serra Leoa"],
+    ["sg", "65", "Singapur", "Singapore", "Singapura"],
+    ["so", "252", "Somalia", "Somalia", "Somália"],
+    ["lk", "94", "Sri Lanka", "Sri Lanka", "Sri Lanka"],
+    ["sz", "268", "Suazilandia", "Eswatini", "Essuatíni"],
+    ["za", "27", "Sudáfrica", "South Africa", "África do Sul"],
+    ["se", "46", "Suecia", "Sweden", "Suécia"],
+    ["ch", "41", "Suiza", "Switzerland", "Suíça"],
+    ["sr", "597", "Surinam", "Suriname", "Suriname"],
+    ["th", "66", "Tailandia", "Thailand", "Tailândia"],
+    ["tz", "255", "Tanzania, Rep Unida de", "Tanzania", "Tanzânia"],
+    ["tj", "992", "Tayikistán", "Tajikistan", "Tadjiquistão"],
+    ["tl", "670", "Timor Oriental", "Timor-Leste", "Timor-Leste"],
+    ["tg", "228", "Togo", "Togo", "Togo"],
+    ["to", "676", "Tonga", "Tonga", "Tonga"],
+    ["tt", "1", "Trinidad y Tobago", "Trinidad & Tobago", "Trinidad e Tobago"],
+    ["tn", "216", "Túnez", "Tunisia", "Tunísia"],
+    ["tm", "993", "Turkmenistán", "Turkmenistan", "Turcomenistão"],
+    ["tv", "688", "Tuvalu", "Tuvalu", "Tuvalu"],
+    ["ug", "256", "Uganda", "Uganda", "Uganda"],
+    ["uz", "998", "Uzbekistán", "Uzbekistan", "Uzbequistão"],
+    ["vu", "678", "Vanuatu", "Vanuatu", "Vanuatu"],
+    ["vn", "84", "Vietnam", "Vietnam", "Vietnã"],
+    ["ye", "967", "Yemen", "Yemen", "Iêmen"],
+    ["dj", "253", "Yibuti", "Djibouti", "Djibuti"],
+    ["zm", "260", "Zambia", "Zambia", "Zâmbia"],
+    ["zw", "263", "Zimbabue", "Zimbabwe", "Zimbábue"]
+  ];
+  // Celular por país: re = número nacional válido, ex = ejemplo (placeholder), grp = grupos al escribir,
+  // fix = normalización (nanp: quita el 1 inicial; mx/ar: prefijos móviles), pre = prefijo que se agrega al enviar
+  var RULES = {"_default":{"re":"^\\d{6,12}$","ex":"","grp":[3,3,4]},"es":{"re":"^[6-9]\\d{8}$","ex":"612 345 678","grp":[3,3,3]},"pt":{"re":"^[239]\\d{8}$","ex":"912 345 678","grp":[3,3,3]},"gt":{"re":"^[2-7]\\d{7}$","ex":"5123 4567","grp":[4,4]},"sv":{"re":"^[236-9]\\d{7}$","ex":"7012 3456","grp":[4,4]},"hn":{"re":"^[23789]\\d{7}$","ex":"9123 4567","grp":[4,4]},"ni":{"re":"^[25-8]\\d{7}$","ex":"8123 4567","grp":[4,4]},"cr":{"re":"^[2456789]\\d{7}$","ex":"8312 3456","grp":[4,4]},"pa":{"re":"^([267]\\d{7}|[2-57-9]\\d{6})$","ex":"6123 4567","grp":[4,4]},"pe":{"re":"^(9\\d{8}|[14-8]\\d{7})$","ex":"912 345 678","grp":[3,3,3]},"mx":{"re":"^[2-9]\\d{9}$","ex":"55 1234 5678","grp":[2,4,4],"fix":"mx"},"ar":{"re":"^[1-3]\\d{9}$","ex":"11 2345 6789","grp":[2,4,4],"pre":"9","fix":"ar","hint":"Código de área + número, sin 0 ni 15"},"br":{"re":"^[1-9][1-9](9\\d{8}|[2-7]\\d{7})$","ex":"11 91234 5678","grp":[2,5,4]},"cl":{"re":"^[2-9]\\d{8}$","ex":"9 1234 5678","grp":[1,4,4]},"co":{"re":"^[36]\\d{9}$","ex":"312 345 6789","grp":[3,3,4]},"ve":{"re":"^(4(12|14|15|16|24|26)\\d{7}|2\\d{9})$","ex":"412 123 4567","grp":[3,3,4]},"bo":{"re":"^[1-467]\\d{7}$","ex":"7123 4567","grp":[4,4]},"ec":{"re":"^(9\\d{8}|[2-7]\\d{7})$","ex":"99 123 4567","grp":[2,3,4]},"py":{"re":"^(9\\d{8}|[2-8]\\d{7,8})$","ex":"981 123 456","grp":[3,3,3]},"uy":{"re":"^[2-59]\\d{7}$","ex":"91 234 567","grp":[2,3,3]},"tr":{"re":"^[235]\\d{9}$","ex":"501 234 5678","grp":[3,3,4]},"us":{"re":"^[2-9]\\d{2}[2-9]\\d{6}$","ex":"201 555 0123","grp":[3,3,4],"fix":"nanp"},"pr":{"re":"^(787|939)[2-9]\\d{6}$","ex":"787 234 5678","grp":[3,3,4],"fix":"nanp"},"do":{"re":"^(809|829|849)[2-9]\\d{6}$","ex":"809 234 5678","grp":[3,3,4],"fix":"nanp"}};
 
   /* ---------------- Utilidades ---------------- */
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -119,7 +319,7 @@
 
   /* ---------------- Idioma ---------------- */
   // Cambia el idioma en la misma página, sin recargar ni perder el avance del test.
-  // ?lang=en o ?lang=pt en la URL fuerza el idioma (útil para anuncios); si no, se usa la última elección.
+  // ?lang=en en la URL fuerza el idioma (útil para anuncios); si no, se usa la última elección.
   var I18N = window.OE_I18N, LANGS = ['es', 'en', 'pt'], HTML_LANG = { es: 'es-ES', en: 'en', pt: 'pt-BR' };
   var LANG = (function () {
     var q = /[?&]lang=(es|en|pt)\b/.exec(location.search), saved = null;
@@ -173,22 +373,25 @@
     LANG = l;
     try { localStorage.setItem(LANG_KEY, l); } catch (e) { /* modo privado */ }
     $('#toast').classList.remove('show');            // un aviso en el idioma anterior no debe quedar a la vista
+    $('#ptoast').classList.remove('on');
     translatePage();
     $$('[data-lang]').forEach(function (b) { var on = b.getAttribute('data-lang') === l; b.setAttribute('aria-pressed', String(on)); b.classList.toggle('on', on); });
-    updateHero(); updateSticky(); updateCookieBtn(); updateGarantia();
+    updateHero(); updateSticky(); paintCookie(); updateGarantia(); tick();
     if (!quiz.hidden) render();
     if (byUser) track('language', { lang: l });
   }
   // Si cambia el idioma con un formulario a medio llenar, no se pierde lo escrito
   function keepTyped() {
-    var f1 = $('#f-data1'), f2 = $('#f-data2');
-    if (f1) { LEAD = LEAD || {}; LEAD.firstName = f1.firstName.value; LEAD.lastName = f1.lastName.value; LEAD.emailAddress = f1.emailAddress.value; }
-    if (f2) { LEAD = LEAD || {}; LEAD.cc = f2.cc.value; LEAD.phone = f2.phone.value; LEAD.marketing = f2.marketing.checked; }
+    var f = $('#f-lead'); if (!f) return;
+    LEAD = LEAD || {};
+    ['firstName', 'lastName', 'emailAddress', 'phone'].forEach(function (n) { if (f[n]) LEAD[n] = f[n].value; });
+    if (f.cc) LEAD.cc = f.cc.value;
+    if (f.marketing) LEAD.marketing = f.marketing.checked;
   }
 
   /* ---------------- Atribución (UTM y click IDs) ---------------- */
   (function captureAttribution() {
-    var p = new URLSearchParams(location.search), keys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'gclid', 'gbraid', 'wbraid', 'fbclid', 'msclkid'];
+    var p = new URLSearchParams(location.search), keys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'utm_placement', 'adgroup', 'k_clickid', 'gclid', 'gbraid', 'wbraid', 'fbclid', 'msclkid'];
     var found = {};
     keys.forEach(function (k) { if (p.get(k)) found[k] = p.get(k); });
     if (Object.keys(found).length || !read(sessionStorage, ATTRIB)) {
@@ -200,9 +403,43 @@
   })();
 
   /* ---------------- Estado del test ---------------- */
-  function fresh() { return { form: Math.random() < 0.5 ? 'a' : 'b', cur: 'meta', meta: null, nivel: null, ans: {}, firstName: '', done: false, result: null }; }
+  // Forma del test como la landing actual: ?forma=a|b manda; si no, la menos usada en los intentos de este
+  // navegador (empate → orden alfabético, así el primer intento siempre es la «a»). Misma clave y formato que la actual.
+  var TEST_KEY = 'oe.campaign.test.' + LEAD_CFG.slug;
+  function attempts() { var h = read(localStorage, TEST_KEY); return h && h.attempts ? h : { attempts: [] }; }
+  function pickForm() {
+    var m = /[?&]forma=([a-z])/.exec(location.search), keys = Object.keys(FORMS).sort(), n = {};
+    if (m && FORMS[m[1]]) return m[1];
+    attempts().attempts.forEach(function (a) { n[a.form] = (n[a.form] || 0) + 1; });
+    return keys.sort(function (a, b) { return (n[a] || 0) - (n[b] || 0) || (a < b ? -1 : 1); })[0];
+  }
+  function saveAttempt(r) {
+    var h = attempts(), at = new Date().toISOString();
+    h.attempts.push({ form: r.form, points: r.points, level: r.level, valid: r.valid, at: at, version: TEST_VERSION });
+    if (!h.baseline) h.baseline = { form: r.form, points: r.points, valid: r.valid, at: at };
+    write(localStorage, TEST_KEY, h);
+  }
+  // Orden de las opciones como la actual: barajado con semilla fija por intento (FNV-1a + xorshift, mismo algoritmo)
+  function seeded(str) {
+    var h = 0x811c9dc5;
+    for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x1000193); }
+    return function () { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 1e4) / 1e4; };
+  }
+  function optOrder(id) {
+    var n = ITEMS[id].opts.length, o = [], r = seeded((S.seed || SID) + ':' + S.form + ':' + id), j, k, tmp;
+    for (j = 0; j < n; j++) o.push(j);
+    for (j = n - 1; j > 0; j--) { k = Math.floor(r() * (j + 1)); tmp = o[j]; o[j] = o[k]; o[k] = tmp; }
+    return o;
+  }
+  function uid() { return window.crypto && crypto.randomUUID ? crypto.randomUUID() : 'flow-' + Date.now() + '-' + Math.random().toString(36).slice(2); }
+  function fresh() { return { form: pickForm(), seed: uid(), cur: 'meta', meta: null, nivel: null, ans: {}, firstName: '', done: false, result: null }; }
   var S = read(sessionStorage, STORE) || fresh();
-  var LEAD = null;                  // nombre, apellido y correo solo en memoria
+  var LEAD = null;                  // nombre, apellido, correo y celular solo en memoria
+  var LEAD_STEPS = ['nombre', 'telefono'];   // 2 pasos, como SP: nombre + apellido + correo → celular
+  // País del celular por defecto: ?country= (como la landing actual) o España.
+  var DEFAULT_CC = (function () { var c = (new URLSearchParams(location.search).get('country') || '').toLowerCase(); return country(c) ? c : LEAD_CFG.defaultCountry; })();
+  // Id de sesión del formulario (va en userData.quizSid, como en la landing actual)
+  var SID = (function () { var s = read(sessionStorage, 'oe_nivel_sid_v1'); if (!s) { s = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10); write(sessionStorage, 'oe_nivel_sid_v1', s); } return s; })();
   function save() { write(sessionStorage, STORE, S); }
 
   function stage1() { return FORMS[S.form].stage1; }
@@ -213,7 +450,7 @@
     return c <= ROUTING.low ? 'low' : c >= ROUTING.high ? 'high' : 'mid';
   }
   function testIds() { var b = band(); return b ? stage1().concat(FORMS[S.form][b]) : stage1().slice(); }
-  function sequence() { return ['meta', 'nivel'].concat(testIds(), ['data1', 'data2', 'result']); }
+  function sequence() { return ['meta', 'nivel'].concat(testIds(), LEAD_STEPS, ['result']); }
   function answeredCount() { return (S.meta ? 1 : 0) + (S.nivel ? 1 : 0) + testIds().filter(function (id) { return S.ans[id]; }).length; }
 
   function score() {
@@ -232,19 +469,18 @@
     if (!(lo < hi)) gap = null;
     return { points: points, raw: raw, level: level.id, gap: gap, per: per, rapid: rapid, valid: rapid < RAPID_LIMIT, band: band(), form: S.form };
   }
-  // Texto del área de mejora: la más floja; si van parejas, «base» (puntaje inicial) o «none»
-  function gapKey(r) { return r.gap || (r.level === 'en-ceros' ? 'base' : 'none'); }
 
   /* ---------------- Ventana del test ---------------- */
   var quiz = $('#quiz'), body = $('#quiz-body'), backBtn = $('#quiz-back'), lastFocus = null, busy = false, shownAt = 0;
 
   function openQuiz(opener) {
     if (S.done) S.cur = 'result';
-    if ((S.cur === 'data2') && !LEAD) S.cur = 'data1';     // tras recargar se piden de nuevo los datos
+    if (LEAD_STEPS.indexOf(S.cur) > 0 && !(LEAD && LEAD.firstName)) S.cur = 'nombre';   // tras recargar se piden de nuevo los datos
     if (!S.started) { S.started = true; track('start', { form: S.form }); }
     save();
     lastFocus = opener || document.activeElement;
     quiz.hidden = false;
+    $('#ptoast').classList.remove('on');
     document.body.classList.add('locked');
     render();
     updateSticky();
@@ -262,19 +498,18 @@
 
   function setStepper() {
     var segs = $$('#quiz-stepper .seg'), c = S.cur, test = Math.max(6, Math.round(answeredCount() / TOTAL * 100));
-    var data = c === 'data1' ? 50 : (c === 'data2' || c === 'result') ? 100 : 0;
+    var li = LEAD_STEPS.indexOf(c), data = li > -1 ? Math.round((li + 1) / LEAD_STEPS.length * 100) : c === 'result' ? 100 : 0;
     var res = c === 'result' ? 100 : 0;
     [test, data, res].forEach(function (w, i) { segs[i].querySelector('i').style.width = w + '%'; });
     segs.forEach(function (s) { s.classList.remove('on'); });
-    segs[c === 'data1' || c === 'data2' ? 1 : c === 'result' ? 2 : 0].classList.add('on');
+    segs[li > -1 ? 1 : c === 'result' ? 2 : 0].classList.add('on');
   }
 
   function render(dir) {
     var c = S.cur, html;
     if (c === 'meta' || c === 'nivel') html = viewSelf(c);
     else if (ITEMS[c]) html = viewItem(c);
-    else if (c === 'data1') html = viewData1();
-    else if (c === 'data2') html = viewData2();
+    else if (LEAD_STEPS.indexOf(c) > -1) html = viewLead(c);
     else html = viewResult();
     body.innerHTML = '<div class="qstep' + (dir === 'back' ? ' back' : '') + (c === 'result' ? ' result' : '') + '">' + html + '</div>';
     body.scrollTop = 0;
@@ -286,6 +521,7 @@
     var h = $('h2', body);
     if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
     if (c === 'result') animateResult();
+    if (LEAD_STEPS.indexOf(c) > -1) lf('leadform_step_view', { lf_direction: dir === 'back' ? 'back' : dir ? 'next' : 'init' });
   }
 
   /* ----- Vistas ----- */
@@ -310,45 +546,49 @@
       '<span class="kind">' + t('kind.' + it.kind) + '</span>' +
       (it.msg ? '<blockquote class="msg" lang="en">' + esc(it.msg) + '</blockquote>' : '') +
       '<h2 id="qh" lang="en">' + it.q + '</h2>' +                       // q es contenido fijo (puede llevar <mark>)
-      '<div class="ans" role="group" aria-labelledby="qh">' + it.opts.map(function (o, i) {
+      '<div class="ans" role="group" aria-labelledby="qh">' + optOrder(id).map(function (i) {
         var sel = a && a.choice === i;
         return '<button type="button" class="an' + (sel ? ' sel' : '') + '" aria-pressed="' + sel + '" data-ans="' + i + '" lang="en">' +
-          '<span class="txt">' + esc(o) + '</span><span class="rd">' + icon('check', 14) + '</span></button>';
+          '<span class="txt">' + esc(it.opts[i]) + '</span><span class="rd">' + icon('check', 14) + '</span></button>';
       }).join('') + '</div>' + hint();
   }
 
-  function privacyLink() { return '<a href="https://www.openenglish.es/politica-de-privacidad/" target="_blank" rel="noopener">' + t('privacy') + '</a>'; }
-
-  function viewData1() {
-    var L = LEAD || {};
-    return '<span class="chip bl" style="align-self:flex-start">' + t('d1.chip') + '</span>' +
-      '<h2>' + t('d1.h') + '</h2>' +
-      '<form class="qform" id="f-data1" novalidate>' +
-      '<div class="frow">' +
-      field('firstName', t('f.firstName'), 'text', L.firstName || S.firstName, 'autocomplete="given-name" autocapitalize="words" maxlength="40" enterkeyhint="next"') +
-      field('lastName', t('f.lastName'), 'text', L.lastName, 'autocomplete="family-name" autocapitalize="words" maxlength="80" enterkeyhint="next"') +
-      '</div>' +
-      field('emailAddress', t('f.email'), 'email', L.emailAddress, 'inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="80" enterkeyhint="next" placeholder="' + t('f.emailPh') + '"', '<p class="suggest" id="emailAddress-sug" hidden></p>') +
-      arrowBtn(t('btn.continue'), 'type="submit"') +
-      '<p class="legal">' + t('d1.legal', privacyLink()) + '</p>' +
-      '</form>';
+  // ----- Formulario de datos: 2 pasos (la landing actual usa 3: nombre → correo → celular) -----
+  function legalLinks() {
+    return ['<a href="' + LEAD_CFG.privacyUrl + '" target="_blank" rel="noopener">' + t('privacy') + '</a>',
+      '<a href="' + LEAD_CFG.termsUrl + '" target="_blank" rel="noopener">' + t('terms') + '</a>'];
   }
-
-  function viewData2() {
-    var L = LEAD || {};
-    return '<div class="teaser"><span class="tbadge">' + icon('award', 24) + '</span><div><small>' + t('d2.small') + '</small><b>' + t('lv.' + score().level) + '</b><span>' + t('d2.teaser') + '</span></div></div>' +
-      '<h2>' + t('d2.h') + '</h2>' +
-      '<span class="kind" style="margin-top:-8px">' + t('d2.sub') + '</span>' +
-      '<form class="qform" id="f-data2" novalidate>' +
-      '<div class="field"><label for="phone">' + t('f.phone') + '</label>' +
-      '<div class="telrow"><select class="inp cc" name="cc" id="cc" aria-label="' + t('f.cc') + '">' +
-      CC.map(function (c) { return '<option value="' + c[0] + '"' + ((L.cc || '+34') === c[0] ? ' selected' : '') + '>' + c[1] + ' ' + c[0] + '</option>'; }).join('') +
-      '</select><input class="inp" id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel-national" enterkeyhint="send" placeholder="' + t('f.phonePh') + '" value="' + esc(L.phone || '') + '" aria-describedby="phone-help phone-err"></div>' +
-      '<span class="help" id="phone-help">' + t('f.phoneHelp') + '</span><p class="err" id="phone-err" aria-live="polite"></p></div>' +
-      '<label class="chk"><input type="checkbox" name="marketing" id="marketing"' + (L.marketing ? ' checked' : '') + '><span>' + t('f.marketing') + '</span></label>' +
-      arrowBtn(t('btn.seeResult'), 'type="submit"') +
-      '<p class="legal">' + t('d2.legal', privacyLink()) + '</p>' +
-      '</form>';
+  function leadCc() { return (LEAD && LEAD.cc) || DEFAULT_CC; }
+  // Consentimiento de la landing actual (versión 2026-10-14) en el primer y el último paso: «usa» para
+  // EE. UU. y Puerto Rico, «latam» para el resto (cambia si eligen otro código de país).
+  // Como la actual, el texto legal va en español también en inglés y portugués (solo cambia el nombre del botón).
+  function consentHtml(step) {
+    var l = legalLinks(), btn = step === 'telefono' ? t('btn.seeResult') : t('btn.continue');
+    return '<p class="legal" id="lead-consent">' + t('consent.' + consentVariant(leadCc()), btn, l[0], l[1]) + '</p>';
+  }
+  function viewLead(step) {
+    var L = LEAD || {}, h, inner, last = step === 'telefono';
+    if (step === 'nombre') {
+      h = t('lf.dataH');
+      inner = '<div class="frow">' +
+        field('firstName', t('f.firstName'), 'text', L.firstName || S.firstName, 'autocomplete="given-name" autocapitalize="words" maxlength="40" enterkeyhint="next"') +
+        field('lastName', t('f.lastName'), 'text', L.lastName, 'autocomplete="family-name" autocapitalize="words" maxlength="80" enterkeyhint="next"') +
+        '</div>' +
+        field('emailAddress', t('f.email'), 'email', L.emailAddress, 'inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="80" enterkeyhint="next"');
+    } else {
+      var cc = leadCc(), col = LANG === 'en' ? 3 : LANG === 'pt' ? 4 : 2;
+      h = t('lf.phoneH');
+      inner = '<div class="field"><label for="phone">' + t('f.phone') + '</label>' +
+        '<div class="telrow"><select class="inp cc" name="cc" id="cc" aria-label="' + esc(t('f.cc')) + '">' +
+        COUNTRIES.map(function (c) { return '<option value="' + c[0] + '" aria-label="' + esc(c[col] + ' +' + c[1]) + '"' + (c[0] === cc ? ' selected' : '') + '>' + flag(c[0]) + ' +' + c[1] + '</option>'; }).join('') +
+        '</select><input class="inp" id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel-national" enterkeyhint="send" placeholder="' + esc(rule(cc).ex || '') + '" value="' + esc(L.phone ? phoneFormat(cc, L.phone) : '') + '" aria-describedby="phone-help phone-err"></div>' +
+        '<span class="help" id="phone-help">' + t('f.phoneHelp') + '</span><p class="err" id="phone-err" aria-live="polite"></p></div>' +
+        '<label class="chk"><input type="checkbox" name="marketing" id="marketing"' + (L.marketing ? ' checked' : '') + '><span>' + t('f.marketing') + '</span></label>';
+    }
+    return '<h2>' + h + '</h2>' + (last ? '<span class="kind" style="margin-top:-8px">' + t('lf.phoneSub') + '</span>' : '') +
+      '<form class="qform" id="f-lead" data-step="' + step + '" novalidate>' + inner +
+      arrowBtn(last ? t('btn.seeResult') : t('btn.continue'), 'type="submit"') +
+      consentHtml(step) + '</form>';
   }
 
   function field(name, label, type, value, attrs, extra) {
@@ -357,35 +597,44 @@
       '<p class="err" id="' + name + '-err" aria-live="polite"></p>' + (extra || '') + '</div>';
   }
 
+  // Mismo contenido que la landing actual (pantallas «resultado» y «listo») en una sola vista:
+  // nivel, área de mejora (solo si hay una), resultados por área, plan de 90 días, reporte, guía y bonos, llamada y atribución.
   function viewResult() {
-    var r = S.result || score(), g = gapKey(r), name = S.firstName ? ', ' + esc(S.firstName) : '';
+    var r = S.result || score();
     var areas = SKILLS.filter(function (s) { return r.per[s]; }).map(function (s) {
       var p = r.per[s], pct = Math.round(p.ok / p.n * 100);
-      return '<div class="area"><span>' + t('skill.' + s) + '</span><div class="track"><i' + (s === r.gap ? ' class="low"' : '') + ' data-w="' + pct + '" style="width:0"></i></div><em>' + p.ok + '/' + p.n + '</em></div>';
+      return '<div class="area"><span>' + t('skill.' + s) + '</span><div class="track"><i' + (s === r.gap ? ' class="low"' : '') + ' data-w="' + pct + '" style="width:0"></i></div><em>' + t('areaVal', p.ok, p.n) + '</em></div>';
+    }).join('');
+    var bars = LEVELS.map(function (l, i) {
+      var on = l.id === r.level;
+      return '<div class="lvbar' + (on ? ' on' : '') + '" style="--h:' + [0.28, 0.64, 1][i] + '"><span class="you">' + t('you') + '</span><i></i><b>' + t('bar.' + l.id) + '</b></div>';
     }).join('');
     var weeks = t('plan.' + r.level).map(function (w, i) {
       return '<li><i aria-hidden="true">' + (i + 1) + '</i><div><b>' + t('week', i + 1) + '</b><span>' + esc(w) + '</span></div></li>';
     }).join('');
-    return '<h2>' + t('res.h', name) + '</h2>' +
+    var guides = LANG === 'es';   // como la actual: la guía y los bonos (en español) solo se ofrecen en la versión en español
+    return '<h2>' + (S.firstName ? t('res.named', esc(S.firstName)) : t('res.anon')) + '</h2>' +
       '<div class="report">' +
       '<div class="rtop"><div class="ringwrap"><svg viewBox="0 0 132 132" aria-hidden="true"><circle cx="66" cy="66" r="56" class="ring-bg"/><circle cx="66" cy="66" r="56" class="ring-fg" id="ring-fg" style="stroke-dasharray:0 352;opacity:0"/></svg>' +
       '<div class="score"><b>' + r.points + '</b><span>' + t('of100') + '</span></div></div>' +
-      '<div class="lvl"><small>' + t('yourLevel') + '</small><b>' + t('lv.' + r.level) + '</b><p>' + t('lvd.' + r.level) + '</p></div></div>' +
+      '<div class="lvl"><b>' + t('lv.' + r.level) + '</b><p>' + t('lvd.' + r.level) + '</p></div></div>' +
+      (r.gap ? '<div class="callout">' + icon('target', 20) + '<p><b>' + t('gap.' + r.gap) + '</b> ' + t('gapd.' + r.gap) + '</p></div>' : '') +
       '<div class="areas"><span class="areas-t">' + t('areas') + '</span>' + areas + '</div>' +
-      '<div class="callout">' + icon('target', 20) + '<p><b>' + t('gap.' + g) + '</b> ' + t('gapd.' + g) + '</p></div>' +
       '<div class="rplan"><span class="areas-t">' + t('plan.t') + '</span>' +
-      (S.meta ? '<span class="goal">' + t('plan.goal', t('goal.' + S.meta)) + ' · ' + t('plan.weeks').toLowerCase() + '</span>' : '<span class="goal">' + t('plan.weeks') + '</span>') +
+      (S.meta ? '<span class="goal">' + t('plan.goal', esc(t('meta.' + S.meta))) + '</span>' : '') +
+      '<div class="startpt"><b class="sp-t">' + t('plan.start') + '</b><div class="lvbars" aria-hidden="true">' + bars + '</div></div>' +
+      '<b class="sp-t">' + t('plan.weeks') + '</b>' +
       '<ol class="weeks">' + weeks + '</ol></div>' +
       '</div>' +
-      (r.valid ? '' : '<p class="validity">' + t('res.valid') + '</p>') +
-      '<button type="button" class="btn full blue" id="dl-report"><span class="lbl">' + t('btn.pdf') + '</span><span class="arr">' + icon('download', 20) + '</span></button>' +
-      '<div class="callme"><span class="ci">' + icon('phone', 20) + '</span><div><b>' + t('call.t') + '</b><span>' + t('call.d', '<a href="tel:' + PHONE.tel + '">' + PHONE.show + '</a>') + '</span></div></div>' +
+      '<p class="validity">' + t('pdf.note') + '</p>' +
       '<h3>' + t('dls') + '</h3>' +
       '<div class="dls">' +
-      dl(t('dl.guide'), 'book', GUIDE_PDF[r.level], 'guide-' + r.level) +
-      BONUS.map(function (b, i) { return dl(t('bonus.' + (i + 1)), b.icon, b.href, 'bonus-' + (i + 1)); }).join('') +
+      '<button type="button" class="btn full blue" id="dl-report"><span class="lbl">' + t('btn.pdf') + '</span><span class="arr">' + icon('download', 20) + '</span></button>' +
+      (guides ? dl(t('dl.guide'), 'book', GUIDE_PDF[r.level], 'guide-' + r.level) +
+        BONUS.map(function (b, i) { return dl(t('bonus.' + (i + 1)), b.icon, b.href, 'bonus-' + (i + 1)); }).join('') : '') +
       '</div>' +
-      (t('dls.note') ? '<p class="dls-note">' + t('dls.note') + '</p>' : '') +
+      '<div class="callme"><span class="ci">' + icon('phone', 20) + '</span><div><b>' + t('call.t') + '</b><span>' + t('call.d') + '</span>' +
+      '<a class="callnum" href="tel:' + PHONE.tel + '" data-call="result">' + t('call.btn', PHONE.show) + '</a></div></div>' +
       viewAsk();
   }
   function dl(label, ic, href, id) {
@@ -427,24 +676,25 @@
   }
 
   /* ----- Reporte en PDF (se arma en el navegador, ver report-pdf.js) ----- */
+  // Mismo contenido que el PDF de la landing actual: nombre, fecha, puntaje, nivel, resultados por área,
+  // área de mejora (si hay), plan de 90 días con la meta y la nota final.
   function reportData() {
-    var r = S.result || score(), g = gapKey(r), who = [S.firstName, LEAD && LEAD.lastName].filter(Boolean).join(' '), date;
+    var r = S.result || score(), date;
     try { date = new Intl.DateTimeFormat(t('locale'), { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date()); } catch (e) { date = new Date().toLocaleDateString(); }
     return {
-      title: t('pdf.title'), date: t('pdf.date', date), greeting: who ? t('pdf.hi', who) : t('pdf.hiAnon'), intro: t('pdf.intro'),
-      points: r.points, of: t('of100'), levelLabel: t('pdf.levelLabel'), level: t('lv.' + r.level), sentence: t('lvd.' + r.level),
+      title: t('pdf.title'), date: t('pdf.date', date), name: S.firstName || '',
+      points: r.points, of: t('of100'), level: t('lv.' + r.level), sentence: t('lvd.' + r.level),
       areasTitle: t('areas'),
-      areas: SKILLS.filter(function (s) { return r.per[s]; }).map(function (s) { var p = r.per[s]; return { label: t('skill.' + s), value: p.ok + '/' + p.n, pct: p.n ? p.ok / p.n : 0, low: s === r.gap }; }),
-      gapTitle: t('gap.' + g), gapText: t('gapd.' + g),
-      planTitle: t('plan.t') + (S.meta ? ' · ' + t('plan.goal', t('goal.' + S.meta)) : ''), weeksTitle: t('plan.weeks'),
+      areas: SKILLS.filter(function (s) { return r.per[s]; }).map(function (s) { var p = r.per[s]; return { label: t('skill.' + s), value: t('areaVal', p.ok, p.n), pct: p.n ? p.ok / p.n : 0, low: s === r.gap }; }),
+      gapTitle: r.gap ? t('gap.' + r.gap) : '', gapText: r.gap ? t('gapd.' + r.gap) : '',
+      planTitle: t('plan.t') + (S.meta ? ' · ' + t('plan.goal', t('meta.' + S.meta)) : ''), weeksTitle: t('plan.weeks'),
       weeks: t('plan.' + r.level).map(function (w, i) { return { label: t('week', i + 1), text: w }; }),
-      nextTitle: t('pdf.nextT'), nextText: t('pdf.nextD', PHONE.show.replace(/ /g, ' ')),
-      warn: r.valid ? '' : t('pdf.warn'), note: t('pdf.note'), site: 'openenglish.es'
+      note: t('pdf.note')
     };
   }
   function downloadReport() {
     try {
-      window.OEReportPDF.download(reportData(), t('pdf.file') + '.pdf');
+      window.OEReportPDF.download(reportData(), 'reporte-open-english.pdf');   // mismo nombre de archivo que la actual, en los tres idiomas
       track('download', { file: 'report' });
       toast(t('pdf.ok'));
     } catch (e) {
@@ -474,12 +724,12 @@
         setTimeout(next, 280);
       });
     });
-    var f1 = $('#f-data1', body), f2 = $('#f-data2', body);
-    if (f1) bindData1(f1);
-    if (f2) bindData2(f2);
+    var fl = $('#f-lead', body);
+    if (fl) bindLead(fl);
     var rep = $('#dl-report', body);
     if (rep) rep.addEventListener('click', downloadReport);
     $$('[data-dl]', body).forEach(function (a) { a.addEventListener('click', function () { track('download', { file: a.getAttribute('data-dl') }); }); });
+    $$('[data-call]', body).forEach(function (a) { a.addEventListener('click', function () { push({ event: 'oe_quiz_cards_call', oe_call_location: a.getAttribute('data-call'), lang: LANG }); }); });
     $$('[data-attr]', body).forEach(function (b, pos) { b.addEventListener('click', function () { chooseAttr(b, pos); }); });
   }
   function mark(btn) { $$('.an', body).forEach(function (x) { x.classList.remove('sel'); x.setAttribute('aria-pressed', 'false'); }); btn.classList.add('sel'); btn.setAttribute('aria-pressed', 'true'); }
@@ -491,77 +741,142 @@
     var e = document.getElementById(input.id + '-err'); if (e) e.textContent = msg || '';
   }
 
-  function bindData1(f) {
-    var email = f.emailAddress, sug = $('#emailAddress-sug', f);
-    function checkMail() {
-      var v = email.value.trim().toLowerCase(), dom = v.split('@')[1], fix = dom && MAIL_FIX[dom];
-      if (fix) { sug.hidden = false; sug.innerHTML = t('suggest', '<button type="button">' + esc(v.split('@')[0] + '@' + fix) + '</button>'); }
-      else sug.hidden = true;
+  // ----- Celular: mismas funciones que la landing actual -----
+  function country(iso) { for (var i = 0; i < COUNTRIES.length; i++) if (COUNTRIES[i][0] === iso) return COUNTRIES[i]; return null; }
+  function rule(iso) { return RULES[iso] || RULES._default; }
+  function flag(iso) { return iso.toUpperCase().replace(/./g, function (ch) { return String.fromCodePoint(127397 + ch.charCodeAt(0)); }); }
+  // Número nacional limpio: quita el código del país si lo escribieron, ceros iniciales, el 1 de EE. UU., el 15 de Argentina…
+  function phoneNational(iso, v) {
+    var c = country(iso), code = c ? c[1] : '', r = rule(iso), raw = String(v || ''), d = raw.replace(/\D/g, ''), re = new RegExp(r.re);
+    if (code && !RULES[iso] && /^\s*(\+|00)/.test(raw)) { var h = d.replace(/^00/, ''); if (h.indexOf(code) === 0) d = h.slice(code.length); }
+    if (code && d.indexOf(code) === 0 && !re.test(d)) { var i = d.slice(code.length).replace(/^0+/, ''); if (re.test(i) || r.fix === 'ar' || r.fix === 'mx') d = i; }
+    d = d.replace(/^0+/, '');
+    if (r.fix === 'nanp' && d.length === 11 && d.charAt(0) === '1') d = d.slice(1);
+    if (r.fix === 'mx') { if (d.length === 11 && d.charAt(0) === '1') d = d.slice(1); if (d.length === 12 && /^4[45]/.test(d)) d = d.slice(2); }
+    if (r.fix === 'ar') {
+      if (d.length === 11 && d.charAt(0) === '9') d = d.slice(1);
+      if (d.length === 12) for (var j = 2; j <= 4; j++) if (d.substr(j, 2) === '15') { d = d.slice(0, j) + d.slice(j + 2); break; }
     }
-    email.addEventListener('blur', checkMail);
-    sug.addEventListener('click', function (e) { if (e.target.tagName === 'BUTTON') { email.value = e.target.textContent; sug.hidden = true; setErr(email, ''); } });
-    $$('input', f).forEach(function (i) { i.addEventListener('input', function () { if (i.getAttribute('aria-invalid') === 'true') setErr(i, ''); }); });
-    f.addEventListener('submit', function (e) {
-      e.preventDefault();
-      var fn = f.firstName.value.trim(), ln = f.lastName.value.trim(), em = email.value.trim(), bad = null;
-      setErr(f.firstName, fn ? '' : t('err.firstName')); if (!fn) bad = bad || f.firstName;
-      setErr(f.lastName, ln ? '' : t('err.lastName')); if (!ln) bad = bad || f.lastName;
-      var okMail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em);
-      setErr(email, !em ? t('err.email') : okMail ? '' : t('err.emailBad')); if (!okMail) bad = bad || email;
-      if (bad) { bad.focus(); return; }
-      LEAD = LEAD || {};
-      LEAD.firstName = fn; LEAD.lastName = ln; LEAD.emailAddress = em;
-      S.firstName = fn; save();
-      track('data1');
-      next();
-    });
+    return d;
   }
+  function phoneValid(iso, v) { return new RegExp(rule(iso).re).test(phoneNational(iso, v)); }
+  // Agrupa los dígitos mientras escriben: 201 555 0123
+  function phoneFormat(iso, v) {
+    var s = String(v || ''), d = s.replace(/\D/g, '').slice(0, 15), g = rule(iso).grp || [3, 3, 4], out = [], i = 0, k = 0;
+    while (i < d.length) { var n = g[Math.min(k, g.length - 1)]; out.push(d.substr(i, n)); i += n; k++; }
+    return (/^\s*\+/.test(s) ? '+' : '') + out.join(' ');
+  }
+  // Cantidad de dígitos para el mensaje de error («Escribe un celular de 10 dígitos.»)
+  function phoneDigits(iso) {
+    var r = rule(iso), ex = String(r.ex || '').replace(/\D/g, ''); if (ex) return String(ex.length);
+    var m = String(r.re).match(/\{(\d+)(?:,(\d+))?\}\$$/); return m ? (m[2] ? m[1] + '–' + m[2] : m[1]) : '';
+  }
+  // Como lo recibe el servicio de leads: con +1 el número nacional; el resto, 011 + código (+ prefijo) + número
+  function phoneForLead(iso, nat) { var c = country(iso), code = c ? c[1] : ''; return code && code !== '1' && iso !== 'pa' && nat ? '011' + code + (rule(iso).pre || '') + nat : nat; }
+  function consentVariant(iso) { return LEAD_CFG.usaCountries.indexOf(iso) > -1 ? 'usa' : 'latam'; }
 
-  function bindData2(f) {
-    var phone = f.phone, cc = f.cc;
-    function digits() { return phone.value.replace(/\D/g, ''); }
-    function valid() { var d = digits(); return cc.value === '+34' ? /^[67]\d{8}$/.test(d) : /^\d{6,14}$/.test(d); }
-    phone.addEventListener('input', function () { if (phone.getAttribute('aria-invalid') === 'true' && valid()) setErr(phone, ''); });
-    phone.addEventListener('blur', function () { var d = digits(); if (cc.value === '+34' && d.length === 9) phone.value = d.replace(/(\d{3})(\d{3})(\d{3})/, '$1 $2 $3'); });
+  // Eventos del formulario: mismos nombres y campos que la landing actual, para que GTM los lea igual
+  var LF_FIELD = { firstName: ['firstname', 1], lastName: ['lastname', 2], emailAddress: ['email', 3], phone: ['telefone', 7] };
+  function push(ev) { window.dataLayer = window.dataLayer || []; window.dataLayer.push(ev); }
+  function lf(name, extra) {
+    var ev = { event: name, lf_variant: LEAD_CFG.variant, lf_engine: 'quiz-cards', lf_step: LEAD_STEPS.indexOf(S.cur) + 1, lf_step_name: S.cur, lang: LANG };
+    for (var k in extra) if (Object.prototype.hasOwnProperty.call(extra, k)) ev[k] = extra[k];
+    push(ev);
+  }
+  // '' si el campo está bien; si no, el tipo de error (required, pattern, maxlength, phonemask), como la landing actual
+  function fieldError(f, n) {
+    var v = (f[n].value || '').trim();
+    if (n === 'firstName' || n === 'lastName') return !v ? 'required' : v.length < 2 ? 'pattern' : v.length > (n === 'firstName' ? 40 : 80) ? 'maxlength' : NAME_RE.test(v) ? '' : 'pattern';
+    if (n === 'emailAddress') return !v ? 'required' : v.length > 80 ? 'maxlength' : EMAIL_RE.test(v) ? '' : 'pattern';
+    if (n === 'phone') return !v ? 'required' : phoneValid(f.cc.value, v) ? '' : 'phonemask';
+    return '';
+  }
+  function errText(f, n) { return n === 'phone' ? t('err.phone', phoneDigits(f.cc.value)) : t('err.' + n); }
+
+  function bindLead(f) {
+    var step = f.getAttribute('data-step'), names = step === 'nombre' ? ['firstName', 'lastName', 'emailAddress'] : ['phone'];
+    names.forEach(function (n) {
+      var inp = f[n];
+      inp.addEventListener('input', function () {
+        if (n === 'phone') { var v = phoneFormat(f.cc.value, inp.value); if (v !== inp.value) inp.value = v; }
+        if (inp.getAttribute('aria-invalid') === 'true' && !fieldError(f, n)) setErr(inp, '');
+      });
+      inp.addEventListener('blur', function () { if (inp.value.trim() && fieldError(f, n)) setErr(inp, errText(f, n)); });
+    });
+    if (f.cc) f.cc.addEventListener('change', function () {
+      var cc = f.cc.value; LEAD = LEAD || {}; LEAD.cc = cc;
+      f.phone.placeholder = rule(cc).ex || '';
+      if (f.phone.value) f.phone.value = phoneFormat(cc, f.phone.value);
+      if (f.phone.getAttribute('aria-invalid') === 'true') setErr(f.phone, fieldError(f, 'phone') ? errText(f, 'phone') : '');
+      var c = $('#lead-consent', f); if (c) c.outerHTML = consentHtml('telefono');
+      lf('leadform_country_change', { lf_country: cc });
+    });
     f.addEventListener('submit', function (e) {
       e.preventDefault();
-      var d = digits();
-      if (!d) { setErr(phone, t('err.phone')); phone.focus(); return; }
-      if (!valid()) { setErr(phone, t(cc.value === '+34' ? 'err.phoneES' : 'err.phoneBad')); phone.focus(); return; }
-      setErr(phone, '');
+      if (step === 'telefono') lf('leadform_submit_click');
+      var bad = [];
+      names.forEach(function (n) {
+        var err = fieldError(f, n);
+        setErr(f[n], err ? errText(f, n) : '');
+        if (err) { bad.push(n); push({ event: 'oe_lead_validation_error', field_name: LF_FIELD[n][0], field_step: LF_FIELD[n][1], error_type: err }); }
+      });
+      if (bad.length) { lf('leadform_step_error', { lf_error_fields: bad.join(',') }); f[bad[0]].focus(); return; }
       LEAD = LEAD || {};
-      LEAD.cc = cc.value; LEAD.phone = d; LEAD.marketing = f.marketing.checked;
+      names.forEach(function (n) { LEAD[n] = f[n].value.trim(); });
+      if (step === 'nombre') { S.firstName = LEAD.firstName; save(); }
+      if (step !== 'telefono') { lf('leadform_step_complete'); next(); return; }
+      LEAD.cc = f.cc.value; LEAD.marketing = f.marketing.checked;
       var btn = $('button[type=submit]', f);
       btn.disabled = true; $('.lbl', btn).textContent = t('sending'); $('.arr', btn).innerHTML = '<span class="spin" aria-hidden="true"></span>';
       var r = score();
       submitLead(buildPayload(r)).then(function () {
-        S.result = r; S.done = true; save();
+        lf('leadform_submit_success', { lf_lead_op: 'create', lf_country: LEAD.cc, lf_organization: LEAD_CFG.organization });
+        push({ event: 'oe_quiz_cards_lead', oe_campaign: LEAD_CFG.slug, oe_quiz_cards_marketing: !!LEAD.marketing, oe_quiz_cards_email: true, lf_country: LEAD.cc });
+        S.result = r; S.done = true; saveAttempt(r); save();
         track('complete', { level: r.level, points: r.points, gap: r.gap || 'none', band: r.band, form: r.form, valid: r.valid });
         next();
       }).catch(function () {
         btn.disabled = false; $('.lbl', btn).textContent = t('btn.seeResult'); $('.arr', btn).innerHTML = icon('arrow', 20);
-        setErr(phone, t('err.send'));
+        lf('leadform_submit_error');
+        setErr(f.phone, t('err.send'));
       });
     });
   }
 
+  // Mismo cuerpo que la landing actual envía a https://oe-lead-service-ext.openenglish.com/leads (en «lead»)
   function buildPayload(r) {
+    var tr = read(sessionStorage, ATTRIB) || {}, cc = LEAD.cc, nat = phoneNational(cc, LEAD.phone);
+    var na = function (v) { return v ? String(v) : null; };
+    var userData = {
+      isForMe: 'self', formLocation: LEAD_CFG.variant, quizId: LEAD_CFG.slug, quizSid: SID,
+      consentVariant: consentVariant(cc), consentVersion: LEAD_CFG.consentVersion, whatsappTips: LEAD.marketing ? 'yes' : 'no',
+      quizAnswers: { meta: S.meta, nivel: S.nivel }
+    };
+    if (tr.utm_placement) userData.utm_placement = tr.utm_placement;
+    userData.quizLevel = r.level;
+    if (r.gap) userData.quizGap = r.gap;
+    userData.quizScoreSource = 'test';
     return {
-      firstName: LEAD.firstName, lastName: LEAD.lastName, emailAddress: LEAD.emailAddress,
-      cc: LEAD.cc, phone: LEAD.phone, marketing: LEAD.marketing, language: LANG,
-      quiz: {
-        slug: 'nivel-de-ingles', version: 'proto-sp-2', meta: S.meta, nivel: S.nivel,
-        form: r.form, band: r.band, points: r.points, raw: r.raw, level: r.level, gap: r.gap, rapid: r.rapid, valid: r.valid,
-        responses: testIds().map(function (id) { var a = S.ans[id]; return { id: id, answer: a.choice, ok: a.ok, ms: a.ms }; })
+      lead: {
+        acceptWeekendCalls: false, adGroup: na(tr.adgroup), ageRange: { ageRangeId: LEAD_CFG.adultAgeRangeId }, b2bParentAccount: null, channel: null, cityId: null, company: null,
+        countryIsoCode: cc, emailAddress: LEAD.emailAddress, experimentCurrentIndex: null, firstName: LEAD.firstName, gclId: na(tr.gclid), kenshooTrackingId: na(tr.k_clickid),
+        purchaserId: null, landingPagesCurrentIndex: location.host + location.pathname, lastName: LEAD.lastName, media: null, organization: LEAD_CFG.organization,
+        phone: phoneForLead(cc, nat), phoneType: null, source: LEAD_CFG.source, stateId: null, uaUserId: null,
+        utmCampaign: na(tr.utm_campaign), utmContent: na(tr.utm_content), utmMedium: na(tr.utm_medium), utmSource: na(tr.utm_source), utmTerm: na(tr.utm_term),
+        userData: JSON.stringify(userData)
       },
-      tracking: read(sessionStorage, ATTRIB) || {},
-      consent: read(localStorage, CONSENT)
+      // Extra del prototipo (la landing actual no lo manda): detalle del test, idioma y cookies
+      test: {
+        language: LANG, version: TEST_VERSION, form: r.form, band: r.band, points: r.points, raw: r.raw, rapid: r.rapid, valid: r.valid,
+        responses: testIds().map(function (id) { var x = S.ans[id]; return { id: id, answer: x.choice, ok: x.ok, ms: x.ms }; })
+      },
+      cookieNotice: noticeAccepted()                // aviso de cookies aceptado (cookie «acceptCookiesSpain»)
     };
   }
 
   // ===== INTEGRACIÓN PENDIENTE =====
-  // Conectar aquí con el mismo endpoint que usa hoy la landing (campos firstName, lastName,
-  // emailAddress, cc, phone, marketing + datos del test). Debe devolver una Promise.
+  // Para conectarlo: POST de payload.lead (JSON) a https://oe-lead-service-ext.openenglish.com/leads, como la landing
+  // actual; responde el leadId. Debe devolver una Promise que falle si el envío falla.
   function submitLead(payload) {
     console.info('[Prototipo] Lead que se enviaría (no se envió nada):', payload);
     return new Promise(function (resolve) { setTimeout(resolve, 700); });
@@ -580,7 +895,7 @@
       $('#restart').textContent = t('h.redo');
       return;
     }
-    k = S.cur === 'data1' || S.cur === 'data2' ? 'h.data.' : 'h.mid.';
+    k = LEAD_STEPS.indexOf(S.cur) > -1 ? 'h.data.' : 'h.mid.';
     $('#resume-eyebrow').textContent = t(k + 'e');
     $('#resume-title').textContent = t(k + 't', Math.min(answeredCount() + 1, TOTAL), TOTAL);
     $('#resume-txt').textContent = t(k + 'd');
@@ -591,8 +906,12 @@
   /* ---------------- Barra fija (móvil) ---------------- */
   var heroVisible = true, endVisible = false, sticky = $('#sticky');
   function updateSticky() {
-    var show = !heroVisible && !endVisible && quiz.hidden && $('#cookie').hidden;
+    var show = !heroVisible && !endVisible && quiz.hidden;
     sticky.classList.toggle('show', show);
+    // Como la landing actual: con la barra a la vista, el aviso de cookies y los avisos de personas suben por encima
+    var lift = show && getComputedStyle(sticky).display !== 'none' ? sticky.offsetHeight : 0;
+    document.documentElement.style.setProperty('--notice-lift', lift + 'px');
+    document.body.classList.toggle('st-on', lift > 0);
     sticky.setAttribute('aria-hidden', show ? 'false' : 'true');
     $('button', sticky).tabIndex = show ? 0 : -1;
     $('.sticky-label', sticky).textContent = t(S.done ? 'st.done' : S.meta ? 'st.cont' : 'st.start');
@@ -603,31 +922,56 @@
     endIO.observe($('.final-sec')); endIO.observe($('.ftr'));
   }
 
-  /* ---------------- Cookies ---------------- */
-  // TODO: reemplazar por la CMP oficial. Si se mantiene esta, cargar etiquetas solo tras «oe:consent».
-  var cookie = $('#cookie'), dim = $('#cookie-dim'), prefs = $('#cookie-prefs'), cfgBtn = $('#cookie-config');
-  function updateCookieBtn() { cfgBtn.textContent = t(prefs.hidden ? 'ck.config' : 'ck.save'); }
-  function showCookie(withPrefs) {
-    var c = read(localStorage, CONSENT);
-    $('#ck-analytics').checked = !!(c && c.analytics); $('#ck-ads').checked = !!(c && c.ads);
-    prefs.hidden = !withPrefs; updateCookieBtn();
-    cookie.hidden = false; dim.hidden = false; updateSticky();
+  /* ---------------- Aviso de cookies (el de la landing actual, sin cambios) ---------------- */
+  // Mismo texto, diseño y funcionamiento que el aviso de la landing actual: sale si no existe la cookie «acceptCookiesSpain»
+  // con valor true; al tocar el botón (o cualquier parte del aviso que no sea el enlace) la guarda 365 días, se cierra
+  // y avisa con el evento «oe-cookie-notice:accepted». No bloquea ni condiciona etiquetas, igual que la actual.
+  var cookie = $('.cookiealert'), NOTICE = cookie.getAttribute('data-cookie-name') || 'acceptCookies';
+  function readNotice() {
+    var prefix = encodeURIComponent(NOTICE) + '=', parts = document.cookie.split(/;\s*/);
+    for (var i = 0; i < parts.length; i++) if (parts[i].indexOf(prefix) === 0) { var raw = parts[i].slice(prefix.length); try { return decodeURIComponent(raw); } catch (e) { return raw; } }
+    return '';
   }
-  function saveConsent(analytics, ads) {
-    var c = { necessary: true, analytics: analytics, ads: ads, ts: new Date().toISOString(), v: 1 };
-    write(localStorage, CONSENT, c);
-    cookie.hidden = true; dim.hidden = true; updateSticky();
-    window.dispatchEvent(new CustomEvent('oe:consent', { detail: c }));
-    window.dataLayer = window.dataLayer || [];
-    window.dataLayer.push({ event: 'consent_update', analytics_storage: analytics ? 'granted' : 'denied', ad_storage: ads ? 'granted' : 'denied' });
-    toast(t(analytics || ads ? 'ck.yes' : 'ck.no'));
+  function writeNotice(name, value, days) {
+    var d = parseInt(days, 10); if (!isFinite(d) || d < 1) d = 365;
+    var age = d * 86400, expires = new Date(Date.now() + age * 1e3).toUTCString();
+    document.cookie = encodeURIComponent(name) + '=' + encodeURIComponent(value) + '; Max-Age=' + age + '; Expires=' + expires + '; Path=/; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
   }
-  $$('[data-consent]', cookie).forEach(function (b) { b.addEventListener('click', function () { var yes = b.getAttribute('data-consent') === 'accept'; saveConsent(yes, yes); }); });
-  cfgBtn.addEventListener('click', function () {
-    if (prefs.hidden) { prefs.hidden = false; updateCookieBtn(); }
-    else saveConsent($('#ck-analytics').checked, $('#ck-ads').checked);
+  window.setCookie_Notice = writeNotice;
+  function noticeAccepted() { var v = readNotice(); return v === 'true' || v === '1'; }
+  function cookieOpen() { return cookie.classList.contains('show'); }
+  function paintCookie() {
+    $('.cookie-copy', cookie).innerHTML = t('ck.html');
+    $('#cn-accept-cookie', cookie).textContent = t('ck.ok');
+    cookie.setAttribute('aria-label', t('ck.aria'));
+  }
+  function acceptNotice() {
+    writeNotice(NOTICE, true, 365);
+    cookie.classList.remove('show');
+    document.dispatchEvent(new CustomEvent('oe-cookie-notice:accepted'));
+  }
+  if (!noticeAccepted()) requestAnimationFrame(function () { cookie.classList.add('show'); });
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest || !e.target.closest('.cookiealert')) return;
+    var link = e.target.closest('a');
+    if (link && link.id !== 'cn-accept-cookie' && !link.classList.contains('acceptcookies')) return;
+    e.preventDefault(); acceptNotice();
+  }, true);
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    var x = e.target; if (x && (x.id === 'cn-accept-cookie' || (x.classList && x.classList.contains('acceptcookies')))) { e.preventDefault(); acceptNotice(); }
   });
-  $('#cookie-open').addEventListener('click', function () { showCookie(true); });
+
+  /* ---------------- Clases en vivo: cuenta regresiva (como la actual, cada segundo) ---------------- */
+  // Próxima clase = la siguiente media hora en punto (:00 o :30). Formato m:ss (h:mm:ss si faltara una hora o más).
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function fmt(ms) { var s = Math.max(0, Math.floor(ms / 1e3)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return (h ? h + ':' + pad(m) : m) + ':' + pad(s % 60); }
+  function tick() {
+    var now = new Date(), nx = new Date(now);
+    nx.setSeconds(0, 0); nx.setMinutes(now.getMinutes() < 30 ? 30 : 60);
+    var cd = fmt(nx - now);
+    $$('[data-cd]').forEach(function (el) { el.textContent = cd; });
+  }
 
   /* ---------------- Garantía ---------------- */
   function updateGarantia() {
@@ -645,13 +989,13 @@
   // o al subir rápido la página (pantallas táctiles). No sale con el test abierto, con resultado o con el aviso de cookies a la vista.
   var exitBox = $('#exit'), EXIT_KEY = 'oe_nivel_exit_v1', exitFrom = null, ups = [];
   function maybeExit(reason) {
-    if (!exitBox.hidden || !quiz.hidden || S.done || !cookie.hidden) return;
+    if (!exitBox.hidden || !quiz.hidden || S.done || cookieOpen()) return;
     try { if (sessionStorage.getItem(EXIT_KEY)) return; sessionStorage.setItem(EXIT_KEY, '1'); } catch (e) { return; }
     exitFrom = document.activeElement;
+    $('#ptoast').classList.remove('on');
     exitBox.hidden = false;
     $('[data-exit-cta]', exitBox).focus({ preventScroll: true });
-    window.dataLayer = window.dataLayer || [];
-    window.dataLayer.push({ event: 'oe_quiz_cards_exit', oe_quiz_cards_exit: reason, lang: LANG });
+    push({ event: 'oe_quiz_cards_exit', oe_quiz_cards_exit: reason, lang: LANG });
   }
   function closeExit(restore) {
     if (exitBox.hidden) return;
@@ -672,6 +1016,28 @@
     if (top - y > 700 && y > 600) maybeExit('scroll-up');
   }, { passive: true });
   exitBox.addEventListener('click', function (e) { if (e.target === exitBox || e.target.closest('[data-exit-close]')) closeExit(); });
+
+  /* ---------------- Avisos de personas (como la landing actual) ---------------- */
+  // Mismos nombres, ciudades y acciones que la actual (i18n.js → toast.people). El primero a los 6 s y luego cada
+  // 18 s, 4,5 s a la vista; solo con el test cerrado y sin el aviso de cookies ni el de salida. No se repiten en la
+  // sesión. OJO: son avisos de ejemplo de la actual (marcados «legal-review» en su código): Legal debe aprobarlos.
+  (function activity() {
+    var box = $('#ptoast'), KEY = 'oe.campaign.quiz-cards.toasts.' + LEAD_CFG.slug, seen = read(sessionStorage, KEY), n = 0, iv, queue = [];
+    if (Object.prototype.toString.call(seen) !== '[object Array]') seen = [];
+    t('toast.people').forEach(function (p, i) { if (seen.indexOf(i) < 0) queue.push(i); });
+    for (var j = queue.length - 1; j > 0; j--) { var k = Math.floor(Math.random() * (j + 1)), tmp = queue[j]; queue[j] = queue[k]; queue[k] = tmp; }
+    function show() {
+      if (!queue.length) { clearInterval(iv); return; }
+      if (!quiz.hidden || cookieOpen() || !exitBox.hidden) return;
+      var i = queue.shift(), p = t('toast.people')[i];
+      $('#pt-title').textContent = p.name + ' ' + t('toast.from') + ' ' + p.city;
+      $('#pt-sub').textContent = p.action + ' · ' + t('toast.ago').replace('{n}', String(1 + n % 4));
+      n++; seen.push(i); write(sessionStorage, KEY, seen);
+      box.classList.add('on');
+      setTimeout(function () { box.classList.remove('on'); }, 4500);
+    }
+    setTimeout(show, 6000); iv = setInterval(show, 18000);
+  })();
 
   /* ---------------- Eventos generales ---------------- */
   $$('#hero-start [data-meta]').forEach(function (b) {
@@ -717,6 +1083,6 @@
   });
 
   /* ---------------- Inicio ---------------- */
-  if (!read(localStorage, CONSENT)) showCookie(false);
+  setInterval(tick, 1000);
   setLang(LANG, false);            // traduce si hace falta y pinta portada, barra fija, cookies y garantía
 })();
