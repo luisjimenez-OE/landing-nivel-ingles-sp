@@ -605,6 +605,23 @@ html{scroll-padding-top:38px}
   *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}
 }
 
+/* ---------- «Como se vio en» (mismas reglas que la versión US) ---------- */
+.press{padding:40px 0 0}
+.press-in{display:flex;flex-direction:column;align-items:center;gap:18px}
+.press .eyebrow{color:var(--muted)}
+.logos{display:grid;grid-template-columns:auto auto;justify-content:center;justify-items:center;align-items:center;gap:22px 40px}
+.logos img{width:auto}
+.lg-bbc{height:24px}.lg-wsj{height:14px}.lg-mh{height:24px}.lg-w{height:33px}
+@media (min-width:640px){
+  .logos{display:flex;gap:56px}
+}
+@media (min-width:1024px){
+  .press{padding-top:56px}
+  .press-in{gap:22px}
+  .logos{gap:72px}
+  .lg-bbc{height:30px}.lg-wsj{height:17px}.lg-mh{height:30px}.lg-w{height:42px}
+}
+
 /* ---------- Aviso de salida (una vez por sesión) ---------- */
 .exit{position:fixed;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,40,.55);animation:exitIn .2s ease-out}
 .exit-sheet{position:relative;width:min(100%,460px);background:#fff;border-radius:24px;padding:32px 24px 18px;display:flex;flex-direction:column;gap:12px;
